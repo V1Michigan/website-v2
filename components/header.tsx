@@ -41,6 +41,7 @@ export default function Header() {
         <Link href="https://v1michigan.com/events" prefetch={false} className="text-sm text-gray-700 hover:text-black">Events</Link>
         <Link href="/store" className="text-sm text-gray-700 hover:text-black">Store</Link>
         <Link href="/projects" className="text-sm text-gray-700 hover:text-black">Projects</Link>
+        <Link href="/writings" className="text-sm text-gray-700 hover:text-black">Writings</Link>
         <Link href="https://v1michigan.com/recruiting?utm_source=website" prefetch={false} className="text-sm text-gray-700 hover:text-black">Resources</Link>
         {user ? (
           <div className="flex items-center space-x-4">
@@ -58,7 +59,7 @@ export default function Header() {
         )}
       </div>
       <div className="md:hidden">
-        <button onClick={toggleMobileMenu} className="p-2 text-gray-700 hover:text-black" aria-expanded={isMobileMenuOpen}>
+        <button onClick={toggleMobileMenu} className="p-2 text-gray-700 hover:text-black" aria-expanded={isMobileMenuOpen} aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}>
           {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
@@ -71,6 +72,7 @@ export default function Header() {
             <Link href="https://v1michigan.com/events" className="block py-2 text-sm text-gray-700 hover:text-black" onClick={closeMobileMenu}>Events</Link>
             <Link href="/store" className="block py-2 text-sm text-gray-700 hover:text-black" onClick={closeMobileMenu}>Store</Link>
             <Link href="/projects" className="block py-2 text-sm text-gray-700 hover:text-black" onClick={closeMobileMenu}>Projects</Link>
+            <Link href="/writings" className="block py-2 text-sm text-gray-700 hover:text-black" onClick={closeMobileMenu}>Writings</Link>
             <Link href="https://v1michigan.com/recruiting?utm_source=website" prefetch={false} className="block py-2 text-sm text-gray-700 hover:text-black" onClick={closeMobileMenu}>Resources</Link>
             {user ? (
               <div className="py-2 border-t">
