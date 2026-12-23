@@ -1,0 +1,515 @@
+/* ── Shipmas Express: an 8-bit night train. 1 art pixel = var(--px). ── */
+@font-face {
+  font-family: "Departure Mono";
+  src: url("/shipmas/fonts/DepartureMono-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+.shipmas {
+  /* the palette: nothing outside it */
+  --night0: #0A1628; --night1: #132744; --night2: #24406B;
+  --ice: #9DB7D6; --snow: #F4F8FC;
+  --pine-dark: #12392B; --pine: #2E6B47;
+  --red: #D8283A; --red-dark: #8E1626;
+  --gold: #EECD5E; --gold-dark: #B07A2A;
+  --iron: #3A4152; --smoke: #8A94A6;
+  --light-green: #3FB950; --light-blue: #4C8DFF; --amber: #F08A24;
+
+  --px: 3px;
+  --pixel: "Departure Mono", monospace;
+  --label: "Departure Mono", monospace;
+  --sans: "Departure Mono", monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.75rem, 1.35rem + 1.1vw, 2.375rem);
+  --step-display: clamp(2.125rem, 1.3rem + 2.8vw, 3.5rem);
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 72px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --max: 1320px;
+}
+@media (max-width: 900px) { .shipmas { --px: 2px; } }
+
+.shipmas *, .shipmas *::before, .shipmas *::after { box-sizing: border-box; }
+.shipmas { -webkit-text-size-adjust: 100%; scrollbar-color: var(--night2) var(--night0); }
+.shipmas {
+  min-height: 100vh; margin: 0; background: var(--night1); color: var(--snow);
+  font-family: var(--sans); font-size: var(--step-0); line-height: 1.5;
+  font-feature-settings: "kern", "liga", "tnum"; -webkit-font-smoothing: antialiased;
+}
+.shipmas ::selection { background: var(--gold); color: var(--night0); }
+.shipmas :focus-visible { outline: var(--px) solid var(--gold); outline-offset: var(--px); }
+.shipmas img { max-width: none; height: revert; }
+.shipmas img, .shipmas svg, .shipmas canvas { display: block; }
+.shipmas .px { image-rendering: pixelated; }
+.shipmas h1, .shipmas h2, .shipmas h3, .shipmas p { margin: 0; }
+.shipmas h1, .shipmas h2, .shipmas h3 { font-family: var(--pixel); font-weight: 500; text-wrap: balance; letter-spacing: 0; }
+.shipmas h1 { font-weight: 600; }
+.shipmas p { text-wrap: pretty; }
+.shipmas a { color: inherit; text-decoration-thickness: var(--px); text-underline-offset: 0.25em; text-decoration-color: var(--ice); }
+.shipmas a:hover { text-decoration-color: var(--gold); }
+.shipmas button { font: inherit; color: inherit; }
+.shipmas .num { font-family: var(--pixel); font-variant-numeric: tabular-nums; }
+.shipmas .muted { color: var(--ice); }
+.shipmas .label { font-family: var(--label); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.shipmas .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.shipmas .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* ── 9-slice pixel frames ── */
+.shipmas .f-dialog, .shipmas .f-panel, .shipmas .f-paper, .shipmas .f-gold, .shipmas .f-ticket {
+  border: calc(4 * var(--px)) solid transparent; image-rendering: pixelated;
+}
+.shipmas .f-dialog { border-image: url("/shipmas/pixel/frame-dialog.png") 4 fill / calc(4 * var(--px)) stretch; }
+.shipmas .f-panel { border-image: url("/shipmas/pixel/frame-panel.png") 4 fill / calc(4 * var(--px)) stretch; }
+.shipmas .f-paper { border-image: url("/shipmas/pixel/frame-paper.png") 4 fill / calc(4 * var(--px)) stretch; color: var(--night0); }
+.shipmas .f-gold { border-image: url("/shipmas/pixel/frame-gold.png") 4 fill / calc(4 * var(--px)) stretch; }
+.shipmas .f-ticket { border-image: url("/shipmas/pixel/frame-ticket.png") 4 fill / calc(4 * var(--px)) stretch; color: var(--night0); }
+
+/* ── Buttons: red is for pressing ── */
+.shipmas .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(3 * var(--px));
+  min-height: 52px; padding: 0 var(--space-4); cursor: pointer; text-decoration: none;
+  font-family: var(--pixel); font-weight: 500; font-size: var(--step-1); letter-spacing: 0.02em;
+  border: calc(4 * var(--px)) solid transparent; background: none; image-rendering: pixelated;
+}
+.shipmas .btn-go { color: var(--snow); border-image: url("/shipmas/pixel/frame-btn.png") 4 fill / calc(4 * var(--px)) stretch; }
+.shipmas .btn-go:hover { filter: brightness(1.08); }
+.shipmas .btn-go:active { border-image-source: url("/shipmas/pixel/frame-btn-down.png"); transform: translateY(var(--px)); }
+.shipmas .btn-line { color: var(--snow); border-image: url("/shipmas/pixel/frame-ghost.png") 4 fill / calc(4 * var(--px)) stretch; }
+.shipmas .btn-line:hover { border-image-source: url("/shipmas/pixel/frame-ghost-hover.png"); }
+.shipmas .btn-sm { min-height: 44px; font-size: var(--step-0); padding: 0 var(--space-3); }
+.shipmas .link-btn { background: none; border: 0; padding: 0; cursor: pointer; font-weight: 650; text-decoration: underline; text-decoration-thickness: var(--px); text-underline-offset: 0.25em; text-decoration-color: var(--ice); }
+.shipmas .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; cursor: pointer; color: var(--snow); }
+.shipmas .icon-btn:hover { color: var(--gold); }
+
+/* ── Header: a night band strung with lights ── */
+.shipmas .topbar { position: relative; z-index: 6; background: var(--night0); }
+.shipmas .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); flex-wrap: wrap; padding-block: var(--space-3) var(--space-2); }
+.shipmas .lights { height: calc(9 * var(--px)); background: url("/shipmas/pixel/lights.png") repeat-x 0 0 / calc(48 * var(--px)) 100%; image-rendering: pixelated; }
+.shipmas .brand { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; }
+.shipmas .brand img { width: calc(15 * var(--px)); height: calc(15 * var(--px)); box-shadow: 0 0 0 var(--px) var(--ice); }
+.shipmas .brand-name { font-family: var(--pixel); font-weight: 600; font-size: 1.75rem; line-height: 1; }
+.shipmas .brand-year { font-family: var(--label); font-size: 12px; color: var(--gold); margin-left: 8px; }
+.shipmas .nav { display: flex; gap: var(--space-1); }
+.shipmas .nav a { white-space: nowrap; display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); font-family: var(--pixel); font-size: 1.0625rem; text-decoration: none; color: var(--ice); }
+.shipmas .nav a:hover { color: var(--snow); }
+.shipmas .nav a[aria-current="page"] { color: var(--night0); background: var(--gold); }
+.shipmas .nav-short { display: none; }
+@media (max-width: 900px) { .shipmas .nav-short { display: inline; } }
+.shipmas .bar-right { display: flex; align-items: center; gap: var(--space-2); }
+.shipmas .plate { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--space-2); }
+.shipmas .plate b { font-family: var(--pixel); font-size: var(--step-1); }
+.shipmas .plate span { font-family: var(--label); font-size: 11px; color: var(--ice); }
+.shipmas .plate .plate-rank { font-family: var(--pixel); font-size: var(--step-0); color: var(--gold); }
+
+/* ── Backdrop: the pixel night ── */
+.shipmas .backdrop { position: absolute; inset: 0; overflow: hidden; background: var(--night0); pointer-events: none; }
+.shipmas .bd-sky {
+  position: absolute; inset: 0; image-rendering: pixelated;
+  background:
+    url("/shipmas/pixel/stars.png") repeat 0 0 / calc(240 * var(--px)) calc(120 * var(--px)),
+    url("/shipmas/pixel/sky.png") repeat-x 0 0 / calc(4 * var(--px)) 100%;
+}
+.shipmas .bd-layer { position: absolute; left: 0; right: 0; background-repeat: repeat-x; background-position: 0 0; image-rendering: pixelated; }
+.shipmas .bd-mountains { --tile: calc(496 * var(--px)); bottom: calc(66 * var(--px)); height: calc(103 * var(--px)); background-image: url("/shipmas/pixel/mountains.png"); background-size: var(--tile) 100%; }
+.shipmas .bd-pines { --tile: calc(280 * var(--px)); bottom: calc(22 * var(--px)); height: calc(74 * var(--px)); background-image: url("/shipmas/pixel/pines.png"); background-size: var(--tile) 100%; }
+.shipmas .bd-snow { --tile: calc(295 * var(--px)); bottom: 0; height: calc(36 * var(--px)); background-image: url("/shipmas/pixel/snowbank.png"); background-size: var(--tile) 100%; }
+.shipmas .bd-snowfall { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* northern lights: drawn and rippled on a canvas (Backdrop.jsx) */
+.shipmas .bd-aurora { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(104 * var(--px)); image-rendering: pixelated; }
+.shipmas .bd-piece { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; }
+.shipmas .bd-cabin { width: calc(497 * var(--px)); height: calc(113 * var(--px)); background-image: url("/shipmas/pixel/cabin.png"); }
+.shipmas .bd-campus { width: calc(373 * var(--px)); height: calc(111 * var(--px)); background-image: url("/shipmas/pixel/campus.png"); }
+.shipmas .scene-campus .bd-pines { bottom: 0; }
+/* the cabin sits just right of the tree, clear of the side panel */
+.shipmas .scene-cabin .bd-cabin { left: calc(46% - 308 * var(--px)); transform: none; z-index: 1; }
+.shipmas .scene-cabin .bd-pines { bottom: calc(14 * var(--px)); }
+@media (max-width: 900px) { .shipmas .scene-cabin .bd-cabin { left: calc(50% - 308 * var(--px)); } }
+.shipmas .scene-campus .bd-campus { z-index: 1; }
+/* Keep scenery bounds fixed. Each background scrolls by exactly one repeat. */
+@media (prefers-reduced-motion: no-preference) {
+  .shipmas .is-moving .bd-sky { animation: shipmas-fade .45s ease-out both; }
+  .shipmas .is-moving .bd-snowfall { animation: shipmas-fade .55s .22s both; }
+  .shipmas .is-moving .bd-aurora { animation: shipmas-curtain .95s .48s both; }
+  .shipmas .is-moving .bd-mountains {
+    --travel: 65s;
+    --arrival: .9s;
+  }
+  .shipmas .is-moving .bd-pines {
+    --travel: 9s;
+    --arrival: 1.24s;
+  }
+  .shipmas .is-moving .bd-snow {
+    --travel: 5.5s;
+    --arrival: 1.46s;
+  }
+  .shipmas .is-moving .bd-layer {
+    animation: shipmas-rise .65s cubic-bezier(.22,.8,.28,1) var(--arrival) backwards,
+      shipmas-landscape var(--travel) linear 2s infinite;
+  }
+}
+@keyframes shipmas-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shipmas-curtain {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes shipmas-rise {
+  from { transform: translateY(calc(100% + 66 * var(--px))); }
+  to { transform: translateY(0); }
+}
+@keyframes shipmas-landscape {
+  from { background-position: 0 0; }
+  to { background-position: calc(-1 * var(--tile)) 0; }
+}
+
+/* ── Hero ── */
+.shipmas:has(.hero) {
+  display: grid;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shipmas .hero { position: relative; height: 100%; overflow: hidden; }
+.shipmas .hero-scene { position: absolute; inset: 0; }
+.shipmas .hero-body {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  padding-block: clamp(8px, 2dvh, 24px) clamp(105px, 23dvh, 220px);
+  pointer-events: none;
+}
+.shipmas .hero-body .dialog {
+  width: min(100%, 580px);
+  max-height: 100%;
+  overflow-y: auto;
+  gap: clamp(8px, 2dvh, 22px);
+  padding: clamp(12px, 2.5dvh, 24px);
+}
+.shipmas .hero-body h1 { font-size: clamp(24px, min(7.5vw, 5.6dvh), 48px); }
+.shipmas .hero-body > * { pointer-events: auto; }
+
+/* ── The dialog box (prompt, form, ticket) ── */
+.shipmas .dialog { position: relative; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); }
+.shipmas .dialog h1 { font-size: var(--step-display); line-height: 1.05; }
+.shipmas .dialog h2 { font-size: var(--step-3); line-height: 1.1; }
+.shipmas .dialog-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.shipmas .dialog-meta .label { color: var(--ice); }
+.shipmas .dialog-meta strong { font-family: var(--label); font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 400; }
+.shipmas .countdown { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.shipmas .countdown .num { font-size: var(--step-3); font-weight: 600; color: var(--gold); line-height: 1; }
+.shipmas .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+.shipmas .dialog-note { font-size: var(--step--1); color: var(--ice); }
+
+/* form */
+.shipmas .form-grid { display: grid; gap: var(--space-4); }
+.shipmas .field { display: flex; flex-direction: column; gap: 6px; }
+.shipmas .field label { font-family: var(--label); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.shipmas .field .hint { font-size: var(--step--1); color: var(--ice); }
+.shipmas .field input, .shipmas .field textarea {
+  font: inherit; color: var(--night0); background: none; min-height: 52px; padding: 6px 8px;
+  border: calc(4 * var(--px)) solid transparent; border-image: url("/shipmas/pixel/frame-field.png") 4 fill / calc(4 * var(--px)) stretch; image-rendering: pixelated;
+}
+.shipmas .field textarea { min-height: 88px; resize: vertical; line-height: 1.4; }
+.shipmas .field input:focus, .shipmas .field textarea:focus { outline: none; border-image-source: url("/shipmas/pixel/frame-field-focus.png"); }
+.shipmas .field input::placeholder, .shipmas .field textarea::placeholder { color: var(--night2); }
+.shipmas .field[data-error="true"] input, .shipmas .field[data-error="true"] textarea { border-image-source: url("/shipmas/pixel/frame-field-error.png"); }
+.shipmas .field .error { color: var(--gold); font-size: var(--step--1); font-weight: 700; }
+
+/* ticket */
+.shipmas .ticket { gap: var(--space-4); }
+.shipmas .ticket h2 { color: var(--night0); }
+.shipmas .ticket .label { color: var(--night2); }
+.shipmas .punches { display: flex; gap: calc(3 * var(--px)); }
+.shipmas .punch { position: relative; display: grid; place-items: center; width: calc(14 * var(--px)); height: calc(14 * var(--px)); border: var(--px) solid var(--night2); font-family: var(--pixel); font-size: 13px; color: var(--night2); }
+.shipmas .punch[data-punched="true"] { background: var(--night1); border-color: var(--night1); color: var(--snow); }
+.shipmas .punch[data-fresh="true"] { animation: shipmas-punchIn 480ms steps(4) both; }
+@keyframes shipmas-punchIn { 0% { background: var(--snow); color: var(--night2); } 100% { background: var(--night1); color: var(--snow); } }
+.shipmas .ledger { display: grid; gap: 8px; padding-block: var(--space-3); border-block: var(--px) dashed var(--night2); }
+.shipmas .ledger-row { display: flex; justify-content: space-between; gap: var(--space-4); }
+.shipmas .ledger-row.total { font-family: var(--pixel); font-size: var(--step-2); font-weight: 500; align-items: baseline; }
+.shipmas .rank-move { font-family: var(--pixel); font-size: var(--step-1); }
+.shipmas .fade-up { animation: shipmas-stepUp 360ms steps(3) both; }
+@keyframes shipmas-stepUp { from { opacity: 0; transform: translateY(calc(3 * var(--px))); } to { opacity: 1; transform: none; } }
+
+/* ── The Shipmas Express (run strip) ── */
+.shipmas .train-band {
+  --px: min(3px, 0.24vw, 0.37dvh);
+  z-index: 3;
+}
+.shipmas .train-row, .shipmas .train {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+}
+.shipmas .train-row {
+  margin: 0 auto;
+  padding-bottom: calc(8 * var(--px));
+}
+.shipmas .train {
+  gap: calc(2 * var(--px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shipmas .track {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(8 * var(--px));
+  background: url("/shipmas/pixel/track.png") repeat-x 0 0 / calc(8 * var(--px)) calc(5 * var(--px)),
+    linear-gradient(to bottom, var(--night0) 50%, var(--iron) 50% 75%, var(--smoke) 75% 87.5%, var(--ice) 87.5%);
+  image-rendering: pixelated;
+}
+/* Bridge both sprite edges at chassis height, including the tender. */
+.shipmas .car { position: relative; }
+.shipmas .car::after {
+  content: "";
+  position: absolute;
+  left: calc(100% - 2 * var(--px));
+  bottom: calc(4 * var(--px));
+  width: calc(6 * var(--px));
+  height: calc(2 * var(--px));
+  background: var(--iron);
+  box-shadow: 0 var(--px) var(--night0), inset 0 var(--px) var(--smoke);
+  pointer-events: none;
+}
+.shipmas .car-button {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--px)); }
+.shipmas .car-button:disabled { cursor: default; opacity: 1; color: inherit; }
+.shipmas .car-button:enabled:hover img,
+.shipmas .car-button:focus-visible img,
+.shipmas .car-button[aria-expanded="true"] img {
+  filter: brightness(1.35) drop-shadow(0 -2px 0 var(--gold));
+}
+.shipmas .car img, .shipmas .loco img, .shipmas .station img { image-rendering: pixelated; }
+.shipmas .car-tag { display: flex; flex-direction: column; align-items: center; padding: 4px 8px 3px; background: var(--night0); box-shadow: 0 0 0 var(--px) var(--night2); font-family: var(--label); font-size: 11px; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; color: var(--ice); }
+.shipmas .car-tag b { font-family: var(--pixel); font-size: 14px; color: var(--snow); letter-spacing: 0; text-transform: none; font-weight: 500; }
+.shipmas .car[data-state="today"] .car-tag { background: var(--gold); color: var(--night0); box-shadow: 0 0 0 var(--px) var(--snow); }
+.shipmas .car[data-state="today"] .car-tag b { color: var(--night0); }
+.shipmas .loco { position: relative; }
+.shipmas .smoke { position: absolute; left: calc(74 * var(--px)); top: calc(-16 * var(--px)); width: calc(23 * var(--px)); height: calc(21 * var(--px)); pointer-events: none; }
+.shipmas .smoke img { position: absolute; left: 0; bottom: 0; opacity: 0; animation: shipmas-puff 1.8s steps(24) infinite; }
+.shipmas .smoke img:nth-child(2) { animation-delay: .6s; }
+.shipmas .smoke img:nth-child(3) { animation-delay: 1.2s; }
+@keyframes shipmas-puff { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-78 * var(--px)), calc(-28 * var(--px))); } }
+.shipmas .station {
+  position: absolute;
+  right: 1%;
+  bottom: calc(17 * var(--px));
+  pointer-events: none;
+}
+.shipmas .loco::before {
+  content: "";
+  position: absolute;
+  top: calc(6 * var(--px));
+  left: calc(84 * var(--px));
+  width: calc(2 * var(--px));
+  height: calc(2 * var(--px));
+  background: #fff4bc;
+  box-shadow: 0 0 calc(5 * var(--px)) var(--gold);
+}
+
+/* The engine enters from the left, then the camera matches its speed. */
+@media (prefers-reduced-motion: no-preference) {
+  .shipmas .track {
+    animation: shipmas-track-in .32s ease-out 1.65s both,
+      shipmas-rails 120ms steps(8) 2s infinite;
+  }
+  .shipmas .station { animation: shipmas-pass 16s linear 3.5s infinite both; }
+  .shipmas .train-row { animation: shipmas-arrive 2s cubic-bezier(.25,.5,.32,1) 1.9s both; }
+  .shipmas .train-row:focus-within { animation-duration: 0s; animation-delay: 0s; }
+  .shipmas .car-tag { animation: shipmas-fade .35s 3.55s both; }
+  .shipmas .loco::after {
+    content: "";
+    position: absolute;
+    left: calc(49 * var(--px));
+    bottom: calc(4 * var(--px));
+    width: calc(11 * var(--px));
+    height: var(--px);
+    background: var(--ice);
+    box-shadow: 0 var(--px) var(--iron);
+    animation: shipmas-rod 430ms steps(2) infinite;
+  }
+}
+@keyframes shipmas-rails {
+  to { background-position-x: calc(-8 * var(--px)), 0; }
+}
+@keyframes shipmas-track-in { from { transform: translateY(100%); } }
+@keyframes shipmas-arrive {
+  from { transform: translateX(calc(-50vw - 50%)); }
+  to { transform: translateX(0); }
+}
+@keyframes shipmas-pass {
+  0% { transform: translateX(calc(100% + 2vw)); }
+  65%, 100% { transform: translateX(-101vw); }
+}
+@keyframes shipmas-rod {
+  0%, 100% { transform: translateY(calc(-2 * var(--px))); }
+  25% { transform: translateX(calc(2 * var(--px))); }
+  50% { transform: translateY(calc(2 * var(--px))); }
+  75% { transform: translateX(calc(-2 * var(--px))); }
+}
+.shipmas .station-board { position: absolute; left: calc(6 * var(--px)); right: calc(9 * var(--px)); top: calc(10 * var(--px)); height: calc(12 * var(--px)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: var(--label); font-size: 10px; line-height: 1.15; color: var(--gold); text-transform: uppercase; }
+
+
+
+/* scenery band atop Standings and How it works */
+.shipmas .scene-band { position: relative; height: calc(132 * var(--px)); overflow: hidden; }
+
+/* ── Sections below the fold ── */
+.shipmas .section { padding-block: var(--space-7) var(--space-8); }
+.shipmas .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-4); }
+.shipmas .section-head h2 { font-size: var(--step-3); line-height: 1.1; }
+.shipmas .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-7) var(--space-8); }
+.shipmas .px-rule { height: calc(2 * var(--px)); background: repeating-linear-gradient(90deg, var(--night2) 0 calc(4 * var(--px)), transparent calc(4 * var(--px)) calc(6 * var(--px))); }
+.shipmas .panel { padding: var(--space-3); }
+
+/* standings */
+.shipmas .board { width: 100%; border-collapse: collapse; }
+.shipmas .board th { text-align: left; font-family: var(--label); font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ice); padding: 0 var(--space-3) var(--space-2); }
+.shipmas .board td { padding: 11px var(--space-3); border-top: var(--px) solid var(--night2); vertical-align: middle; }
+.shipmas .board .r { text-align: right; }
+.shipmas .board td.num { font-size: var(--step-1); }
+.shipmas .board tr[data-me="true"] td { background: var(--snow); color: var(--night0); font-weight: 600; border-top-color: transparent; }
+.shipmas .board tr[data-me="true"] + tr td { border-top-color: transparent; }
+.shipmas .board .gap td { padding-block: 2px; color: var(--ice); font-family: var(--pixel); }
+.shipmas .runs { display: inline-flex; gap: 2px; }
+
+/* today's ships */
+.shipmas .ships { display: grid; }
+.shipmas .ship-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-2); border-top: var(--px) solid var(--night2); }
+.shipmas .ship-row:first-child { border-top: 0; }
+.shipmas .ship-row h3 { font-size: var(--step-1); line-height: 1.25; }
+.shipmas .ship-row .by { font-family: var(--sans); font-size: var(--step--1); font-weight: 600; color: var(--ice); margin-left: 6px; }
+.shipmas .ship-row p { color: var(--ice); font-size: var(--step--1); margin-top: 2px; }
+.shipmas .upvote { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 76px; justify-content: center; padding: 0 var(--space-2); cursor: pointer; font-family: var(--pixel); font-size: var(--step-1); color: var(--snow); background: none; border: calc(4 * var(--px)) solid transparent; border-image: url("/shipmas/pixel/frame-redline.png") 4 / calc(4 * var(--px)) stretch; image-rendering: pixelated; }
+.shipmas .upvote:hover { color: var(--gold); }
+.shipmas .upvote[aria-pressed="true"] { border-image: url("/shipmas/pixel/frame-btn.png") 4 fill / calc(4 * var(--px)) stretch; }
+
+/* pack */
+.shipmas .pack { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--space-3); }
+.shipmas .pack-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-2); }
+.shipmas .pack-item img, .shipmas .pack-item .thumb { width: 72px; height: 72px; object-fit: contain; }
+.shipmas .pack-item h3 { font-size: var(--step-0); }
+.shipmas .pack-item .meta { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); }
+.shipmas .origin { font-size: var(--step--1); color: var(--ice); }
+.shipmas .rarity { display: inline-flex; align-items: center; gap: 6px; font-family: var(--label); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.shipmas .footer-band { background: var(--night0); margin-top: var(--space-6); }
+.shipmas .footer { padding-block: var(--space-5) var(--space-7); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3) var(--space-6); font-size: var(--step--1); color: var(--ice); }
+
+/* ── My tree ── */
+.shipmas .tree-page { position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); min-height: calc(100svh - 76px); }
+.shipmas .tree-stage { position: relative; z-index: 1; min-height: 600px; }
+.shipmas .tree-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shipmas .hook { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; color: var(--gold); }
+.shipmas .hook:hover, .shipmas .hook:focus-visible { color: var(--snow); }
+.shipmas .hook-taken svg { opacity: 0; }
+.shipmas .hook-taken:hover svg, .shipmas .hook-taken:focus-visible svg { opacity: 1; }
+.shipmas .tree-side { position: relative; z-index: 2; margin: var(--space-6) var(--gutter) var(--space-7) 0; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); align-self: start; }
+.shipmas .tree-side h1 { font-size: var(--step-3); line-height: 1.1; }
+.shipmas .picks { display: grid; gap: var(--space-2); }
+.shipmas .pick { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-1) var(--space-2); text-align: left; cursor: pointer; background: none; border: calc(4 * var(--px)) solid transparent; border-image: url("/shipmas/pixel/frame-panel.png") 4 fill / calc(4 * var(--px)) stretch; image-rendering: pixelated; }
+.shipmas .pick:hover { filter: brightness(1.12); }
+.shipmas .pick[aria-pressed="true"] { border-image-source: url("/shipmas/pixel/frame-gold.png"); }
+.shipmas .pick img, .shipmas .pick .thumb { width: 60px; height: 60px; object-fit: contain; }
+.shipmas .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.shipmas .switch { position: relative; width: calc(18 * var(--px)); height: calc(10 * var(--px)); border: 0; padding: 0; cursor: pointer; flex: none; background: var(--night0); box-shadow: inset 0 0 0 var(--px) var(--ice); }
+.shipmas .switch::after { content: ""; position: absolute; top: calc(2 * var(--px)); left: calc(2 * var(--px)); width: calc(6 * var(--px)); height: calc(6 * var(--px)); background: var(--ice); transition: transform 200ms steps(3); }
+.shipmas .switch[aria-checked="true"] { background: var(--red); box-shadow: inset 0 0 0 var(--px) var(--snow); }
+.shipmas .switch[aria-checked="true"]::after { transform: translateX(calc(8 * var(--px))); background: var(--snow); }
+
+/* ── Gift stage ── */
+.shipmas .stage { position: fixed; inset: 0; z-index: 50; background: var(--night0); display: grid; grid-template-rows: auto 1fr auto; }
+.shipmas .stage canvas.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.shipmas .stage-top, .shipmas .stage-bottom { position: relative; z-index: 2; }
+.shipmas .stage-top { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--gutter); }
+.shipmas .stage-top .label { background: var(--night0); padding: 6px 10px 5px; box-shadow: 0 0 0 var(--px) var(--night2); }
+.shipmas .stage-top .icon-btn { background: var(--night0); box-shadow: 0 0 0 var(--px) var(--night2); }
+.shipmas .stage-bottom { z-index: 4; padding: 0 var(--gutter) var(--space-6); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+.shipmas .stage-plate { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.shipmas .stage-plate:empty { display: none; }
+.shipmas .stage-title { font-size: var(--step-3); line-height: 1.1; }
+.shipmas .stage-hit { position: absolute; inset: 14% 22% 32%; z-index: 2; background: none; border: 0; cursor: pointer; }
+.shipmas .reveal-row { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: var(--space-4); justify-content: center; }
+.shipmas .reveal-pins { position: absolute; left: 0; right: 0; bottom: 100px; height: 112px; z-index: 3; pointer-events: none; }
+.shipmas .reveal-pins .reveal-card { position: absolute; top: 0; width: 220px; margin-left: -110px; pointer-events: auto; }
+.shipmas .reveal-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-height: 96px; }
+.shipmas .reveal-card .card-in { display: grid; gap: 4px; justify-items: center; padding: var(--space-2) var(--space-3); background: var(--night0); box-shadow: 0 0 0 var(--px) var(--night2); }
+.shipmas .reveal-card h3 { font-size: var(--step-1); line-height: 1.2; }
+@media (min-width: 701px) {
+  .shipmas .stage canvas.stage-canvas { bottom: 300px; height: auto; }
+  .shipmas .stage-hit { inset: 10% 25% 320px; }
+}
+
+/* ── How it works ── */
+.shipmas .rules { display: grid; gap: var(--space-8); padding-block: var(--space-8); }
+.shipmas .rules h1 { font-size: var(--step-display); line-height: 1.05; max-width: 16ch; }
+.shipmas .rules h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+.shipmas .rules-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-7) var(--space-8); align-items: start; }
+.shipmas .rules-aside { display: grid; gap: var(--space-5); padding-top: var(--space-3); }
+.shipmas .rules-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--space-7) var(--space-8); padding: var(--space-6) var(--space-5); }
+.shipmas .rules dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: center; }
+.shipmas .rules dt { font-family: var(--pixel); font-weight: 500; }
+.shipmas .rules dd { margin: 0; color: var(--ice); }
+.shipmas .prose { max-width: 62ch; color: var(--ice); }
+.shipmas .page-title { font-size: var(--step-display); line-height: 1.05; }
+
+@media (max-width: 900px) {
+  .shipmas .topbar-inner { gap: var(--space-2) var(--space-3); }
+  .shipmas .brand-year, .shipmas .plate .plate-unit { display: none; }
+  .shipmas .brand-name { font-size: 1.5rem; }
+  .shipmas .nav a { padding: 0 10px; }
+  .shipmas .nav-long { display: none; }
+  .shipmas .dialog { gap: var(--space-4); padding: var(--space-4); }
+  .shipmas .scene-layer { right: 0; bottom: calc(40 * var(--px)); }
+  .shipmas .tree-page { grid-template-columns: 1fr; }
+  .shipmas .tree-stage { min-height: 62svh; }
+  .shipmas .tree-side { margin: 0 var(--gutter) var(--space-7); }
+  .shipmas .reveal-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .shipmas .board .hide-sm { display: none; }
+}
+.shipmas .hero-scene .train-band { position: absolute; left: 0; right: 0; bottom: 0; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .shipmas *, .shipmas *::before, .shipmas *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .shipmas .smoke { display: none; }
+}
+
+@media (max-width: 900px) {
+  .shipmas .car-tag { font-size: clamp(7px, 1.25vw, 11px); padding: 3px 2px; }
+  .shipmas .car-tag b { font-size: clamp(10px, 1.6vw, 14px); }
+  .shipmas .station-board { font-size: calc(3.4 * var(--px)); }
+}
+@media (max-width: 600px) {
+  .shipmas .station-board { display: none; }
+  .shipmas .topbar-inner { padding-block: 4px; gap: 4px; }
+  .shipmas .brand { gap: 6px; }
+  .shipmas .nav a { font-size: 15px; padding-inline: 6px; }
+  .shipmas .bar-right { gap: 2px; }
+  .shipmas .bar-right .btn { padding-inline: 4px; font-size: 14px; }
+  .shipmas .bar-right .btn img { display: none; }
+}
+@media (max-height: 660px) {
+  .shipmas .hero-body .dialog { gap: 8px; padding: 10px; }
+  .shipmas .dialog-actions { gap: 6px; }
+  .shipmas .topbar-inner { padding-block: 2px; }
+}
+
+.shipmas { font-synthesis: none; }
+.shipmas .hero-body h1 { font-size: clamp(22px, min(6vw, 5dvh), 44px); line-height: 1.2; }
+.shipmas .sound-toggle[aria-pressed="true"] { color: var(--gold); }
