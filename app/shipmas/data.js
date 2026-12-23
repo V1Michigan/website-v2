@@ -3,9 +3,10 @@
 
 export const POINTS = { ship: 100, upvote: 10 };
 
-// Each run closes at midnight Eastern following its listed date.
+// The first prompt spans Christmas and Dec 26. Each deadline opens the next car.
+const FIRST_OPEN = Date.parse('2026-12-25T00:00:00-05:00');
 export const RUNS = [
-  { n: 1, day: 'Sat', date: 'Dec 26', deadline: Date.parse('2026-12-27T00:00:00-05:00'), prompt: 'Build a gift only one person would understand.' },
+  { n: 1, day: 'Fri–Sat', date: 'Dec 25–26', deadline: Date.parse('2026-12-27T00:00:00-05:00'), prompt: 'Build a gift only one person would understand.' },
   { n: 2, day: 'Sun', date: 'Dec 27', deadline: Date.parse('2026-12-28T00:00:00-05:00'), prompt: 'Turn a boring chore into a game.' },
   { n: 3, day: 'Mon', date: 'Dec 28', deadline: Date.parse('2026-12-29T00:00:00-05:00'), prompt: 'Fix one thing that drives you nuts on campus.' },
   { n: 4, day: 'Tue', date: 'Dec 29', deadline: Date.parse('2026-12-30T00:00:00-05:00'), prompt: 'Make something two strangers have to use together.' },
@@ -14,8 +15,8 @@ export const RUNS = [
 export const FINALE = { day: 'Wed', date: 'Dec 30' };
 
 export function activeRun(now = Date.now()) {
-  // All five runs are 24 hours long in December (Eastern standard time).
-  return RUNS.find(({ deadline }) => now >= deadline - 86_400_000 && now < deadline) ?? null;
+  if (now < FIRST_OPEN) return null;
+  return RUNS.find(({ deadline }) => now < deadline) ?? null;
 }
 
 export const RARITY = {

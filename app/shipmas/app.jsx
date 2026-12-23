@@ -273,7 +273,7 @@ function RulesView() {
         <section>
           <h2>Schedule</h2>
           <dl className="plain">
-            {RUNS.map((r) => <Fragment key={r.n}><dt>Run {r.n}</dt><dd>{r.day} {r.date}, 12:00 AM ET</dd></Fragment>)}
+            {RUNS.map((r) => <Fragment key={r.n}><dt>Run {r.n}</dt><dd>{r.day}, {r.date} · Opens at midnight ET on {r.date.split('–')[0]}</dd></Fragment>)}
             <dt>Lights on</dt><dd>{FINALE.day} {FINALE.date}: final standings and [PRIZE]</dd>
           </dl>
         </section>

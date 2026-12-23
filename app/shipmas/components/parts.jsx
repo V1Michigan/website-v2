@@ -200,7 +200,7 @@ export function Footer({ onReset }) {
     <footer className="footer-band">
       <div className="lights" aria-hidden="true" />
       <div className="wrap footer">
-        <span>V1 Michigan, Shipmas 2026. Prompts Dec 26–30, lights on Dec 30. Members, projects and votes shown are samples.</span>
+        <span>V1 Michigan, Shipmas 2026. Prompts Dec 25–30, lights on Dec 30. Members, projects and votes shown are samples.</span>
         <button type="button" className="link-btn" onClick={onReset}>Reset demo</button>
       </div>
     </footer>
