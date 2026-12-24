@@ -288,13 +288,12 @@
   border: 0;
   padding: 0;
   display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--px)); }
-.shipmas .car-button:disabled { cursor: default; opacity: 1; color: inherit; }
-.shipmas .car-button:enabled:hover img,
+.shipmas .car-button:hover img,
 .shipmas .car-button:focus-visible img,
 .shipmas .car-button[aria-expanded="true"] img {
   filter: brightness(1.35) drop-shadow(0 -2px 0 var(--gold));
 }
-.shipmas .car img, .shipmas .loco img, .shipmas .station img { image-rendering: pixelated; }
+.shipmas .car img, .shipmas .loco img { image-rendering: pixelated; }
 .shipmas .car-tag { display: flex; flex-direction: column; align-items: center; padding: 4px 8px 3px; background: var(--night0); box-shadow: 0 0 0 var(--px) var(--night2); font-family: var(--label); font-size: 11px; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; color: var(--ice); }
 .shipmas .car-tag b { font-family: var(--pixel); font-size: 14px; color: var(--snow); letter-spacing: 0; text-transform: none; font-weight: 500; }
 .shipmas .car[data-state="today"] .car-tag { background: var(--gold); color: var(--night0); box-shadow: 0 0 0 var(--px) var(--snow); }
@@ -305,12 +304,6 @@
 .shipmas .smoke img:nth-child(2) { animation-delay: .6s; }
 .shipmas .smoke img:nth-child(3) { animation-delay: 1.2s; }
 @keyframes shipmas-puff { 0% { opacity: 1; transform: translate(0, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-78 * var(--px)), calc(-28 * var(--px))); } }
-.shipmas .station {
-  position: absolute;
-  right: 1%;
-  bottom: calc(17 * var(--px));
-  pointer-events: none;
-}
 .shipmas .loco::before {
   content: "";
   position: absolute;
@@ -328,7 +321,6 @@
     animation: shipmas-track-in .32s ease-out 1.65s both,
       shipmas-rails 120ms steps(8) 2s infinite;
   }
-  .shipmas .station { animation: shipmas-pass 16s linear 3.5s infinite both; }
   .shipmas .train-row { animation: shipmas-arrive 2s cubic-bezier(.25,.5,.32,1) 1.9s both; }
   .shipmas .train-row:focus-within { animation-duration: 0s; animation-delay: 0s; }
   .shipmas .car-tag { animation: shipmas-fade .35s 3.55s both; }
@@ -352,17 +344,12 @@
   from { transform: translateX(calc(-50vw - 50%)); }
   to { transform: translateX(0); }
 }
-@keyframes shipmas-pass {
-  0% { transform: translateX(calc(100% + 2vw)); }
-  65%, 100% { transform: translateX(-101vw); }
-}
 @keyframes shipmas-rod {
   0%, 100% { transform: translateY(calc(-2 * var(--px))); }
   25% { transform: translateX(calc(2 * var(--px))); }
   50% { transform: translateY(calc(2 * var(--px))); }
   75% { transform: translateX(calc(-2 * var(--px))); }
 }
-.shipmas .station-board { position: absolute; left: calc(6 * var(--px)); right: calc(9 * var(--px)); top: calc(10 * var(--px)); height: calc(12 * var(--px)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: var(--label); font-size: 10px; line-height: 1.15; color: var(--gold); text-transform: uppercase; }
 
 
 
@@ -493,10 +480,8 @@
 @media (max-width: 900px) {
   .shipmas .car-tag { font-size: clamp(7px, 1.25vw, 11px); padding: 3px 2px; }
   .shipmas .car-tag b { font-size: clamp(10px, 1.6vw, 14px); }
-  .shipmas .station-board { font-size: calc(3.4 * var(--px)); }
 }
 @media (max-width: 600px) {
-  .shipmas .station-board { display: none; }
   .shipmas .topbar-inner { padding-block: 4px; gap: 4px; }
   .shipmas .brand { gap: 6px; }
   .shipmas .nav a { font-size: 15px; padding-inline: 6px; }

@@ -14,6 +14,10 @@ export const RUNS = [
 ];
 export const FINALE = { day: 'Wed', date: 'Dec 30' };
 
+export function opensAt(run) {
+  return RUNS[run.n - 2]?.deadline ?? FIRST_OPEN;
+}
+
 export function activeRun(now = Date.now()) {
   if (now < FIRST_OPEN) return null;
   return RUNS.find(({ deadline }) => now < deadline) ?? null;

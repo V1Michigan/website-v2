@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FINALE, KINDS, RARITY, RUNS } from '../data.js';
+import { KINDS, RARITY, RUNS } from '../data.js';
 import PixelIcon from '../pixel/pixel-icon.jsx';
 import { sfx } from '../sfx.js';
 
@@ -54,17 +54,13 @@ export function TopBar({ gifts, onOpenGift, sound }) {
   );
 }
 
-const SIZE = { 'car-lit': [48, 24], 'car-open': [49, 22], 'car-dark': [50, 22], loco: [93, 27], station: [41, 37] };
+const SIZE = { 'car-lit': [48, 24], 'car-open': [49, 22], 'car-dark': [50, 22], loco: [93, 27] };
 const sprite = (name) => ({ width: `calc(${SIZE[name][0]} * var(--px))`, height: `calc(${SIZE[name][1]} * var(--px))` });
 
-// The Shipmas Express: five cars (one per run) behind the locomotive, bound for North Star Station.
+// The Shipmas Express: five cars (one per run) behind the locomotive.
 export function TrainStrip({ currentRun, selectedRun, onSelect }) {
   return (
     <div className="train-band">
-      <div className="station">
-        <span className="station-board"><span>North Star</span><span>{FINALE.date}</span></span>
-        <img src="/shipmas/pixel/station.png" alt={`North Star Station: lights on, ${FINALE.day} ${FINALE.date}`} style={sprite('station')} />
-      </div>
       <div className="track" aria-hidden="true" />
       <div className="train-row">
         <ol className="train" aria-label="Your five runs on the Shipmas Express">
@@ -76,7 +72,6 @@ export function TrainStrip({ currentRun, selectedRun, onSelect }) {
                 <button
                   type="button"
                   className="car-button"
-                  disabled={!available}
                   aria-label={`${r.day}, ${r.date}`}
                   aria-expanded={selectedRun === r}
                   aria-controls={selectedRun === r ? 'run-panel' : undefined}

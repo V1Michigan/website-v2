@@ -1,30 +1,40 @@
 import { useEffect, useState } from 'react';
+import { opensAt } from '../data.js';
 
-function remainingTime(deadline) {
-  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+function remainingTime(milliseconds) {
+  const seconds = Math.ceil(milliseconds / 1000);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((value) => String(value).padStart(2, '0'))
     .join(':');
 }
 
 export default function Sign({ run }) {
-  const [clock, setClock] = useState(() => remainingTime(run.deadline));
+  const [now, setNow] = useState(Date.now);
+  const release = opensAt(run);
+  const upcoming = now < release;
+  const closed = now >= run.deadline;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const next = remainingTime(run.deadline);
-      setClock(next);
-      if (next === '00:00:00') clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [run.deadline]);
+    if (closed) return;
+    const refresh = () => setNow(Date.now());
+    const timer = setInterval(refresh, 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [closed]);
 
   return (
     <section className="dialog f-dialog" aria-labelledby="prompt">
-      <h1 id="prompt">{run.prompt}</h1>
-      <div className="countdown" role="timer" aria-label="Time remaining">
-        <span className="num">{clock}</span>
-      </div>
+      <h1 id="prompt" aria-live="polite">
+        {upcoming ? 'Coming soon...' : closed ? 'This prompt has closed.' : run.prompt}
+      </h1>
+      {!closed && (
+        <div className="countdown" role="timer" aria-label={upcoming ? 'Time until release' : 'Time remaining'}>
+          <span className="num">{remainingTime((upcoming ? release : run.deadline) - now)}</span>
+        </div>
+      )}
     </section>
   );
 }

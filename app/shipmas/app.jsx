@@ -63,7 +63,7 @@ function Today({ onChime }) {
     };
   }, []);
 
-  return <TrainScene onChime={onChime} key={currentRun?.n ?? 'closed'} currentRun={currentRun} />;
+  return <TrainScene onChime={onChime} currentRun={currentRun} />;
 }
 
 function TrainScene({ currentRun, onChime }) {
