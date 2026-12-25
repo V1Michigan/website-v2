@@ -6,7 +6,7 @@ export const POINTS = { ship: 100, upvote: 10 };
 // The first prompt spans Christmas and Dec 26. Each deadline opens the next car.
 const FIRST_OPEN = Date.parse('2026-12-25T00:00:00-05:00');
 export const RUNS = [
-  { n: 1, day: 'Fri–Sat', date: 'Dec 25–26', deadline: Date.parse('2026-12-27T00:00:00-05:00'), prompt: 'Build a gift for someone' },
+  { n: 1, day: 'Fri–Sat', date: 'Dec 25–26', deadline: Date.parse('2026-12-27T00:00:00-05:00'), prompt: 'Build something that makes someone feel like a kid again.' },
   { n: 2, day: 'Sun', date: 'Dec 27', deadline: Date.parse('2026-12-28T00:00:00-05:00'), prompt: 'Turn a boring chore into a game.' },
   { n: 3, day: 'Mon', date: 'Dec 28', deadline: Date.parse('2026-12-29T00:00:00-05:00'), prompt: 'Fix one thing that drives you nuts on campus.' },
   { n: 4, day: 'Tue', date: 'Dec 29', deadline: Date.parse('2026-12-30T00:00:00-05:00'), prompt: 'Make something two strangers have to use together.' },
