@@ -7,6 +7,7 @@ import {
   buildTree, buildGround, buildDistant, buildBoardWorld, buildGiftParts, buildOrnament,
   paint, ORNAMENT_KINDS, RARITY_RANK, TREE_TOP, groundHeight,
 } from './models.js';
+import { buildScenery, buildRuns, townHeight, TREE_SPOT } from './town3d.js';
 
 export { PALETTES, DEFAULT_PALETTE, ORNAMENT_KINDS };
 // collectable kinds (toppers and retired kinds excluded; retired kinds still render if asked for)
@@ -25,18 +26,163 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 const easeOutBack = (t, s = 1.7) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
 
 function makeRenderer(canvas, opts = {}) {
+  const pixel = opts.render === 'pixel';
   const r = new THREE.WebGLRenderer({
-    canvas, antialias: true, alpha: true, premultipliedAlpha: true,
+    canvas, antialias: !pixel, alpha: true, premultipliedAlpha: true,
     powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.preserveDrawingBuffer,
   });
   r.setClearColor(0x000000, 0);
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  r.setPixelRatio(Math.min(dpr, opts.maxPixelRatio ?? 2));
+  r.setPixelRatio(pixel ? 1 : Math.min(dpr, opts.maxPixelRatio ?? 2));
   r.toneMapping = THREE.NeutralToneMapping;
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.shadowMap.enabled = opts.shadows !== false;
   r.shadowMap.type = THREE.PCFShadowMap;
-  return r;
+  return pixel ? pixelRenderer(r, canvas, opts) : r;
+}
+
+// ---------------------------------------------------------------------------
+// 8-bit mode: the same scene drawn at one 3D pixel per UI art pixel, then snapped to the
+// site palette with a 1px night outline. A proxy over the renderer overrides only setSize
+// and render, so every scene works unchanged. The scene pass goes into a linear HDR target
+// (three skips tone mapping and sRGB there), and the palette pass applies both before it
+// snaps, so the snap happens in display colours. Renders are held to ~12fps, like the UI.
+
+const SITE_PALETTE = [
+  '#0A1628', '#132744', '#24406B', '#9DB7D6', '#F4F8FC', '#12392B', '#2E6B47', '#D8283A', '#8E1626',
+  '#EECD5E', '#B07A2A', '#3A4152', '#8A94A6', '#3FB950', '#4C8DFF', '#F08A24', '#45D6A8', '#8A6BE0',
+  '#4A1426', '#F7E2A0',
+];
+const toOklab = (hex) => {
+  const c = new THREE.Color(hex); // three stores linear values
+  const l = Math.cbrt(0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b);
+  const m = Math.cbrt(0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b);
+  const s = Math.cbrt(0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b);
+  return new THREE.Vector3(0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s);
+};
+
+const SNAP_FRAG = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform vec2 uRes;
+  uniform vec3 uLab[${SITE_PALETTE.length}];
+  uniform vec3 uRGB[${SITE_PALETTE.length}];
+  uniform vec3 uOutline;
+  varying vec2 vUv;
+  vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+  vec3 oklab(vec3 c) {
+    float l = pow(0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b, 1.0 / 3.0);
+    float m = pow(0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b, 1.0 / 3.0);
+    float s = pow(0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b, 1.0 / 3.0);
+    return vec3(0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s);
+  }
+  void main() {
+    vec4 t = texture2D(tDiffuse, vUv);
+    if (t.a < 0.5) {
+      vec2 d = 1.0 / uRes;
+      float n = max(max(texture2D(tDiffuse, vUv + vec2(d.x, 0.0)).a, texture2D(tDiffuse, vUv - vec2(d.x, 0.0)).a),
+                    max(texture2D(tDiffuse, vUv + vec2(0.0, d.y)).a, texture2D(tDiffuse, vUv - vec2(0.0, d.y)).a));
+      if (n < 0.5) discard;
+      gl_FragColor = vec4(uOutline, 1.0);
+      return;
+    }
+    gl_FragColor = vec4(max(t.rgb, vec3(0.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    vec3 lab = oklab(srgbToLinear(clamp(gl_FragColor.rgb, 0.0, 1.0)));
+    float best = 1e9; vec3 pick = vec3(0.0);
+    for (int i = 0; i < ${SITE_PALETTE.length}; i++) {
+      vec3 dd = lab - uLab[i];
+      float dist = dot(dd, dd * vec3(1.0, 1.4, 1.4));
+      if (dist < best) { best = dist; pick = uRGB[i]; }
+    }
+    gl_FragColor = vec4(pick, 1.0);
+  }
+`;
+
+// In 8-bit there are no fine gradients to carry a mirror's reflections, so metals take some
+// diffuse light (gold reads as gold at night instead of reflecting the dark sky).
+function pixelMaterials(mats, opts) {
+  if (opts.render !== 'pixel') return mats;
+  for (const m of [mats.metal, mats.star]) {
+    m.metalness = 0.35; m.roughness = 0.55;
+    // a faint glow in the surface's own colour: blue moonlight would turn gold olive, which
+    // snaps to green; this keeps gold gold and silver silver
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (shader, r) => {
+      prev?.(shader, r);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.6;');
+    };
+    m.customProgramCacheKey = () => `shipmas-pixel-${m.uuid}`;
+    m.needsUpdate = true;
+  }
+  return mats;
+}
+
+function pixelRenderer(r, canvas, opts) {
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true,
+  });
+  const quadScene = new THREE.Scene();
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      tDiffuse: { value: target.texture }, uRes: { value: new THREE.Vector2(1, 1) },
+      uLab: { value: SITE_PALETTE.map(toOklab) },
+      // display (sRGB) values written after the snap. Objects never take the sky's two navies:
+      // a match on night0 draws iron and night1 draws night2, so dark ornaments stay visible
+      uRGB: { value: SITE_PALETTE.map((h, i) => (i === 0 ? '#3A4152' : i === 1 ? '#24406B' : h)).map((h) => new THREE.Vector3(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255))) },
+      uOutline: { value: new THREE.Vector3(10 / 255, 22 / 255, 40 / 255) },
+    },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: SNAP_FRAG, depthTest: false, depthWrite: false,
+  });
+  quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  canvas.style.imageRendering = 'pixelated';
+
+  const artPx = () => parseFloat(getComputedStyle(canvas).getPropertyValue('--px')) || 3;
+  let last = 0, timer = 0, pending = null;
+  const draw = (scene, camera) => {
+    last = performance.now(); pending = null;
+    r.setRenderTarget(target);
+    r.clear();
+    r.render(scene, camera);
+    r.setRenderTarget(null);
+    r.render(quadScene, quadCam);
+  };
+  const step = opts.pixelFps === 0 ? 0 : 1000 / (opts.pixelFps ?? 12);
+  return new Proxy(r, {
+    get(t, k) {
+      if (k === 'setSize') {
+        return (w, h) => {
+          const p = artPx();
+          const lw = Math.max(1, Math.round(w / p)), lh = Math.max(1, Math.round(h / p));
+          t.setSize(lw, lh, false);
+          target.setSize(lw, lh);
+          mat.uniforms.uRes.value.set(lw, lh);
+        };
+      }
+      if (k === 'render') {
+        return (scene, camera) => {
+          // internal passes (PMREM environment, shadow and offscreen targets) render as-is
+          if (scene === quadScene || t.getRenderTarget() !== null) return t.render(scene, camera);
+          const wait = step - (performance.now() - last);
+          if (wait <= 0) { clearTimeout(timer); draw(scene, camera); return; }
+          // held for the 12fps step; the latest frame still lands when motion stops
+          pending = [scene, camera];
+          clearTimeout(timer);
+          timer = setTimeout(() => pending && draw(...pending), wait);
+        };
+      }
+      if (k === 'dispose') return () => { clearTimeout(timer); target.dispose(); mat.dispose(); t.dispose(); };
+      const v = t[k];
+      return typeof v === 'function' ? v.bind(t) : v;
+    },
+    set(t, k, v) { t[k] = v; return true; },
+  });
 }
 
 // Gradient environment + a warm soft-box in the key direction, generated from the palette
@@ -501,12 +647,14 @@ export function createTreeScene(canvas, options = {}) {
   let pal = resolvePalette(opts.palette);
   const reduced = opts.reducedMotion ?? reducedMotionQuery();
   const isHill = opts.scene === 'hill';
+  const isTown = opts.scene === 'town';
 
   const renderer = makeRenderer(canvas, opts);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(isHill ? 26 : 24, 1, 0.1, 80);
-  const rig = new LightRig(scene, renderer, { shadowSize: 2.3, shadowCenter: [0, 1.35, 0] });
-  const mats = makeMaterials();
+  const camera = new THREE.PerspectiveCamera(isTown ? 30 : isHill ? 26 : 24, 1, 0.1, isTown ? 120 : 80);
+  const treeBase = isTown ? [TREE_SPOT.x, townHeight(TREE_SPOT.x, TREE_SPOT.z) - 0.02, TREE_SPOT.z] : [0, 0, 0];
+  const rig = new LightRig(scene, renderer, { shadowSize: 2.3, shadowCenter: [treeBase[0], 1.35 + treeBase[1], treeBase[2]] });
+  const mats = pixelMaterials(makeMaterials(), opts);
   const bursts = new Bursts();
   let world = null;
 
@@ -585,9 +733,53 @@ export function createTreeScene(canvas, options = {}) {
   halo.geometry.attributes.aSize.setX(starHaloIdx, 1.1);
   halo.geometry.attributes.aPhase.setX(starHaloIdx, 0.5);
 
+  // the town (scene 'town'): scenery once, run buildings rebuilt when their states change
+  const town = isTown ? { runs: null, anchors: [], puffs: [], star: null, states: opts.town?.states ?? [], finale: !!opts.town?.finale } : null;
+  function buildTownRuns() {
+    if (town.runs) { world.remove(town.runs.group); disposeObject(town.runs.group); }
+    for (const p of town.puffs) { world.remove(p.mesh); p.mesh.geometry.dispose(); }
+    if (town.star) { world.remove(town.star); disposeObject(town.star); }
+    town.runs = buildRuns(town.states, town.finale, mats);
+    world.add(town.runs.group);
+    paintWorld(town.runs.group, pal);
+    town.anchors = town.runs.anchors;
+    town.puffs = [];
+    town.runs.smoke.forEach((at, i) => {
+      for (let k = 0; k < 3; k++) {
+        const g = new THREE.IcosahedronGeometry(0.075 + k * 0.025, 0);
+        g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.6), 3));
+        const mesh = new THREE.Mesh(g, mats.matte);
+        world.add(mesh);
+        town.puffs.push({ mesh, at, phase: (k / 3 + i * 0.37) % 1 });
+      }
+    });
+    town.star = makeOrnament('northstar', null, pal, mats, { sparkle: false });
+    town.star.scale.setScalar(2.4);
+    town.star.position.copy(town.runs.star);
+    world.add(town.star);
+    placePuffs(0);
+  }
+  function placePuffs(t) {
+    for (const p of town.puffs) {
+      const u = (t * 0.32 + p.phase) % 1;
+      p.mesh.position.set(p.at.x - u * 0.35, p.at.y + u * 1.0, p.at.z);
+      p.mesh.scale.setScalar(0.6 + u * 0.9);
+      p.mesh.visible = u < 0.85;
+    }
+  }
+
   function applyPalette() {
     const style = pal.world ?? 'snow';
-    if (!world || world.userData.style !== style) {
+    if (isTown) {
+      if (!world) {
+        world = new THREE.Group();
+        world.add(buildScenery(mats));
+        world.userData = { style: 'town', baseY: treeBase[1] };
+        scene.add(world);
+        buildTownRuns();
+      }
+      turn.position.set(...treeBase);
+    } else if (!world || world.userData.style !== style) {
       if (world) { scene.remove(world); disposeObject(world); }
       world = buildWorld(style, opts.scene, mats);
       scene.add(world);
@@ -595,7 +787,8 @@ export function createTreeScene(canvas, options = {}) {
     }
     rig.setPalette(pal);
     applyMaterialPalette(mats, pal);
-    scene.fog = isHill ? new THREE.Fog(pal.fog, pal.fogNear ?? 12, pal.fogFar ?? 26) : null;
+    if (isTown) renderer.toneMappingExposure = 0.95; // night, but the painted walls keep their colour
+    scene.fog = isTown ? new THREE.Fog(pal.fog, 18, 46) : isHill ? new THREE.Fog(pal.fog, pal.fogNear ?? 12, pal.fogFar ?? 26) : null;
     paintWorld(world, pal);
     for (const m of [trunk, ...tiers.map((t) => t.mesh), ...tiers.map((t) => t.icing)]) paint(m.geometry, pal);
     repaintOrnament(starObj, pal);
@@ -610,9 +803,46 @@ export function createTreeScene(canvas, options = {}) {
 
   // camera framing: fits the tree (and set) to any aspect
   const target = new THREE.Vector3();
+  // town camera: looks down the street from behind the square; sways and follows the pointer
+  const townCam = { base: new THREE.Vector3(), target: new THREE.Vector3(), px: 0, py: 0, tx: 0, ty: 0 };
+  function frameTown(w, h) {
+    camera.aspect = w / h;
+    // an overlooking view: the tree large in the left foreground, the street running away
+    // past the run buildings to the workshop on its hill, the hills and sky beyond
+    townCam.target.set(0.1, 1.7, -5.5);
+    const dir = new THREE.Vector3(0, 1.7, 14.5).normalize();
+    // narrow screens step back less than the full fit, so the town stays legible
+    const dist = 15.2 * Math.pow(Math.max(1, 1.8 / camera.aspect), 0.3);
+    townCam.base.copy(townCam.target).addScaledVector(dir, dist);
+    placeTownCamera();
+  }
+  function placeTownCamera() {
+    const t = reduced ? 0 : time;
+    camera.position.copy(townCam.base);
+    camera.position.x += 0.22 * Math.sin(t * 0.21) + townCam.px * 0.75;
+    camera.position.y += 0.07 * Math.sin(t * 0.29 + 1) + townCam.py * 0.32;
+    camera.lookAt(townCam.target);
+    camera.updateProjectionMatrix();
+  }
+  const onPointer = (e) => {
+    if (!isTown || reduced) return;
+    townCam.tx = (e.clientX / window.innerWidth) * 2 - 1;
+    townCam.ty = -((e.clientY / window.innerHeight) * 2 - 1);
+    loop?.wake();
+  };
+  if (isTown) window.addEventListener('pointermove', onPointer);
+
   function frame() {
     const w = canvas.clientWidth || canvas.width || 1, h = canvas.clientHeight || canvas.height || 1;
     renderer.setSize(w, h, false);
+    if (isTown) {
+      frameTown(w, h);
+      const s = pointScale(renderer, camera);
+      scene.traverse((o) => { if (o.isPoints) o.material.uniforms.uScale.value = s; });
+      bursts.setScale(s);
+      dirtyHooks = true; render(); loop?.wake();
+      return;
+    }
     camera.aspect = w / h;
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const needH = isHill ? 3.95 : 3.85;
@@ -726,6 +956,7 @@ export function createTreeScene(canvas, options = {}) {
   canvas.addEventListener('pointercancel', onUp);
 
   let time = 0, dirtyHooks = true, twinkleSkip = 0, loop = null;
+  let lastHookUpdate = 0;
   const hookListeners = new Set();
   if (opts.onHooksMoved) hookListeners.add(opts.onHooksMoved);
   const _bc = new THREE.Color(), _off = new THREE.Color();
@@ -833,6 +1064,14 @@ export function createTreeScene(canvas, options = {}) {
     const twinkling = (lights.t > 0 && !reduced) || ambient;
 
     if (bursts.update(dt)) active = true;
+    if (isTown) {
+      // the camera eases toward the pointer and sways; smoke rises from shipped chimneys
+      townCam.px += (townCam.tx - townCam.px) * (1 - Math.exp(-dt * 2.5));
+      townCam.py += (townCam.ty - townCam.py) * (1 - Math.exp(-dt * 2.5));
+      placeTownCamera();
+      if (town.puffs.length) placePuffs(time);
+      if (!reduced) active = true;
+    }
     if (!active && twinkling) {
       // only the twinkle is running: 30fps is plenty
       twinkleSkip = (twinkleSkip + 1) % 2;
@@ -842,9 +1081,26 @@ export function createTreeScene(canvas, options = {}) {
     return active || twinkling;
   }
 
+  // screen positions (CSS px over the canvas) of each building's tag anchor
+  const _tp = new THREE.Vector3();
+  let lastTags = 0;
+  function getTownTags() {
+    if (!isTown) return [];
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    return town.anchors.map((a) => {
+      _tp.copy(a.pos).project(camera);
+      return { key: a.key, run: a.run, x: (_tp.x + 1) / 2 * w, y: (1 - _tp.y) / 2 * h, visible: _tp.z < 1, w, h };
+    });
+  }
+
   function render() {
     renderer.render(scene, camera);
-    if (dirtyHooks) {
+    if (isTown && opts.onTags) {
+      const now = performance.now();
+      if (now - lastTags > 80) { lastTags = now; opts.onTags(getTownTags()); }
+    }
+    if (dirtyHooks || (isTown && hookListeners.size && time - lastHookUpdate > 0.08)) {
+      lastHookUpdate = time;
       dirtyHooks = false;
       if (hookListeners.size) { const hs = getHooks(); for (const cb of hookListeners) cb(hs); }
     }
@@ -951,6 +1207,15 @@ export function createTreeScene(canvas, options = {}) {
     setTopper,
     setLights,
     setAutoRotate(on) { spin.auto = !!on && !reduced; spin.idleT = 9; loop.wake(); },
+    // town: run states ('shipped' | 'today' | 'missed' | 'ahead', one per run) and the Dec 30 finale
+    setTown(states, finale = false) {
+      if (!isTown) return;
+      const same = finale === town.finale && states.length === town.states.length && states.every((x, i) => x === town.states[i]);
+      if (same) return;
+      town.states = states.slice(); town.finale = !!finale;
+      buildTownRuns(); render(); loop.wake();
+    },
+    getTownTags,
     setRotation(rad) { spin.angle = rad; spin.vel = 0; turn.rotation.y = rad; dirtyHooks = true; render(); },
     getRotation: () => spin.angle,
     resize: frame,
@@ -960,6 +1225,7 @@ export function createTreeScene(canvas, options = {}) {
     renderer, scene, camera,
     dispose() {
       loop.dispose(); stopResize();
+      if (isTown) window.removeEventListener('pointermove', onPointer);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
@@ -1147,7 +1413,7 @@ export function createGiftStage(canvas, options = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   const rig = new LightRig(scene, renderer, { shadowSize: 1.3, shadowCenter: [0, 0.3, 0] });
-  const mats = makeMaterials();
+  const mats = pixelMaterials(makeMaterials(), options);
   const bursts = new Bursts();
   let time = 0, loop = null;
 
@@ -1380,7 +1646,8 @@ export function createGiftStage(canvas, options = {}) {
       o.flash = Math.max(0, o.flash - dt * 2.2);
       if (Math.abs(o.pop - 1) + Math.abs(o.popV) + o.flash > 1e-3) active = true;
       placeRising(o);
-      if (!reduced) { o.root.rotation.y = o.spinBase + time * 0.5; active = true; }
+      // sway around face-on (never edge-on: flat ornaments like the pizza keep their face)
+      if (!reduced) { o.root.rotation.y = -0.15 + 0.55 * Math.sin(time * 0.6 + o.spinBase * 3); active = true; }
       else o.root.rotation.y = -0.35;
       if (animateOrnament(o.obj, time, reduced)) active = true;
       if (o.catchT > 0) { o.catchT = Math.max(0, o.catchT - dt * 0.8); catchLight = Math.max(catchLight, Math.sin(o.catchT * Math.PI)); active = true; }

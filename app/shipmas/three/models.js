@@ -152,6 +152,7 @@ export function resolveRole(face, pal, tint, out) {
     case 'gift.ribbon': return out.set(tint?.ribbon ?? pal.gift.ribbon);
     case 'gift.bow': return out.set(tint?.bow ?? pal.gift.bow);
     default:
+      if (role[0] === '#') return out.set(role); // literal palette colour (the town)
       if (role.startsWith('o.')) {
         const k = role.slice(2);
         if (k === 'candy0') return out.set(o.candy[0]);

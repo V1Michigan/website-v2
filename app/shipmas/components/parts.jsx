@@ -8,35 +8,33 @@ export function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-export function TopBar({ gifts, onOpenGift, sound }) {
-  /* const nav = [
-    ['#/', 'Today'],
-    // ['#/tree', 'My tree'], ['#/standings', 'Standings'], ['#/rules', 'How it works', 'Rules']
-  ]; */
+const nav = [
+  ['#/', 'Prompts', 'navToday'],
+  ['#/tree', 'My Tree', 'navTree'],
+  ['#/rules', 'Rules', 'navRules'],
+];
+
+export function TopBar({ route, user, loading, onAccount, sound }) {
   return (
     <header className="topbar">
       <div className="wrap topbar-inner">
         <a className="brand" href="#/">
-          <img src="/shipmas/v1-logo-160.png" alt="V1 Michigan" width="45" height="45" />
-          <span className="brand-name">Shipmas<span className="brand-year">2026</span></span>
+          <img className="brand-logo" src="/shipmas/v1-logo-160.png" alt="V1 Michigan" width="45" height="45" />
+          <img className="wordmark" src="/shipmas/pixel/wordmark.png" alt="Shipmas" width="60" height="17" />
+          <span className="brand-year">2026</span>
         </a>
-        {/* <nav className="nav" aria-label="Main">
-          {nav.map(([href, label, short]) => (
+        <nav className="nav" aria-label="Main">
+          {nav.map(([href, label, icon]) => (
             <a key={href} href={href} aria-current={route === href ? 'page' : undefined}>
-              {short ? <><span className="nav-long">{label}</span><span className="nav-short">{short}</span></> : label}
+              <PixelIcon name={icon} />
+              <span>{label}</span>
             </a>
           ))}
-        </nav> */}
+        </nav>
         <div className="bar-right">
-          {/* <div className="plate f-panel" aria-label={`${points} points, ranked ${ordinal(rank)}`}>
-            <b className="num">{points}</b><span className="plate-unit">pts</span><span className="plate-rank">{ordinal(rank)}</span>
-          </div> */}
-          {gifts > 0 && (
-            <button type="button" className="btn btn-go btn-sm" onClick={onOpenGift}>
-              <img className="px" src="/shipmas/pixel/gift.png" alt="" style={{ width: 'calc(8 * var(--px))', height: 'calc(8 * var(--px))' }} />
-              Open gift{gifts > 1 ? `s (${gifts})` : ''}
-            </button>
-          )}
+          <button type="button" className="btn btn-line btn-sm account" disabled={loading} onClick={onAccount}>
+            {user ? 'Account' : 'Sign in'}
+          </button>
           <button
             type="button"
             className="icon-btn sound-toggle"
@@ -49,7 +47,7 @@ export function TopBar({ gifts, onOpenGift, sound }) {
           </button>
         </div>
       </div>
-      <div className="lights" aria-hidden="true" />
+      <div className="eave" aria-hidden="true" />
     </header>
   );
 }
@@ -193,7 +191,7 @@ export function PackList({ pack, empty }) {
 export function Footer({ onReset }) {
   return (
     <footer className="footer-band">
-      <div className="lights" aria-hidden="true" />
+      <div className="eave" aria-hidden="true" />
       <div className="wrap footer">
         <span>V1 Michigan, Shipmas 2026. Prompts Dec 25–30, lights on Dec 30. Members, projects and votes shown are samples.</span>
         <button type="button" className="link-btn" onClick={onReset}>Reset demo</button>

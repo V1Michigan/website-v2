@@ -87,19 +87,21 @@
 .shipmas .icon-btn:hover { color: var(--gold); }
 
 /* ── Header: a night band strung with lights ── */
-.shipmas .topbar { position: relative; z-index: 6; background: var(--night0); }
-.shipmas .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); flex-wrap: wrap; padding-block: var(--space-3) var(--space-2); }
-.shipmas .lights { height: calc(9 * var(--px)); background: url("/shipmas/pixel/lights.png") repeat-x 0 0 / calc(48 * var(--px)) 100%; image-rendering: pixelated; }
+.shipmas .topbar { position: relative; z-index: 6; background: url("/shipmas/pixel/roof.png") repeat 0 0 / calc(24 * var(--px)) calc(12 * var(--px)) var(--night1); image-rendering: pixelated; }
+.shipmas .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); flex-wrap: wrap; padding-block: var(--space-3) var(--space-3); }
+.shipmas .eave { position: relative; height: calc(9 * var(--px)); background: var(--night0); pointer-events: none; }
+.shipmas .eave::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(21 * var(--px)); background: url("/shipmas/pixel/eave.png") repeat-x 0 0 / calc(96 * var(--px)) calc(63 * var(--px)); image-rendering: pixelated; animation: shipmas-twinkle 2.4s steps(1) infinite; }
+@keyframes shipmas-twinkle { 0%, 100% { background-position-y: 0; } 33.333% { background-position-y: calc(-21 * var(--px)); } 66.666% { background-position-y: calc(-42 * var(--px)); } }
 .shipmas .brand { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; }
-.shipmas .brand img { width: calc(15 * var(--px)); height: calc(15 * var(--px)); box-shadow: 0 0 0 var(--px) var(--ice); }
-.shipmas .brand-name { font-family: var(--pixel); font-weight: 600; font-size: 1.75rem; line-height: 1; }
-.shipmas .brand-year { font-family: var(--label); font-size: 12px; color: var(--gold); margin-left: 8px; }
+.shipmas .brand-logo { width: calc(15 * var(--px)); height: calc(15 * var(--px)); box-shadow: 0 0 0 var(--px) var(--ice); }
+.shipmas .wordmark { display: block; width: calc(60 * var(--px)); height: calc(17 * var(--px)); image-rendering: pixelated; }
+.shipmas .brand-year { align-self: flex-end; margin: 0 0 calc(4 * var(--px)) calc(-1 * var(--space-1)); font-family: var(--label); font-size: 12px; line-height: 1; color: var(--gold); }
+.shipmas .brand:hover .wordmark { transform: translateY(calc(-1 * var(--px))); }
 .shipmas .nav { display: flex; gap: var(--space-1); }
-.shipmas .nav a { white-space: nowrap; display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); font-family: var(--pixel); font-size: 1.0625rem; text-decoration: none; color: var(--ice); }
+.shipmas .nav a { white-space: nowrap; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 var(--space-3); font-family: var(--pixel); font-size: 1.0625rem; text-decoration: none; color: var(--ice); }
 .shipmas .nav a:hover { color: var(--snow); }
+.shipmas .nav a:hover svg { transform: translateY(calc(-1 * var(--px))); }
 .shipmas .nav a[aria-current="page"] { color: var(--night0); background: var(--gold); }
-.shipmas .nav-short { display: none; }
-@media (max-width: 900px) { .shipmas .nav-short { display: inline; } }
 .shipmas .bar-right { display: flex; align-items: center; gap: var(--space-2); }
 .shipmas .plate { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--space-2); }
 .shipmas .plate b { font-family: var(--pixel); font-size: var(--step-1); }
@@ -132,9 +134,9 @@
 .shipmas .scene-campus .bd-campus { z-index: 1; }
 /* Keep scenery bounds fixed. Each background scrolls by exactly one repeat. */
 @media (prefers-reduced-motion: no-preference) {
-  .shipmas .is-moving .bd-sky { animation: shipmas-fade .45s ease-out both; }
-  .shipmas .is-moving .bd-snowfall { animation: shipmas-fade .55s .22s both; }
-  .shipmas .is-moving .bd-aurora { animation: shipmas-curtain .95s .48s both; }
+  .shipmas [data-intro="true"] .is-moving .bd-sky { animation: shipmas-fade .45s ease-out both; }
+  .shipmas [data-intro="true"] .is-moving .bd-snowfall { animation: shipmas-fade .55s .22s both; }
+  .shipmas [data-intro="true"] .is-moving .bd-aurora { animation: shipmas-curtain .95s .48s both; }
   .shipmas .is-moving .bd-mountains {
     --travel: 65s;
     --arrival: .9s;
@@ -147,7 +149,8 @@
     --travel: 5.5s;
     --arrival: 1.46s;
   }
-  .shipmas .is-moving .bd-layer {
+  .shipmas .is-moving .bd-layer { animation: shipmas-landscape var(--travel) linear infinite; }
+  .shipmas [data-intro="true"] .is-moving .bd-layer {
     animation: shipmas-rise .65s cubic-bezier(.22,.8,.28,1) var(--arrival) backwards,
       shipmas-landscape var(--travel) linear 2s infinite;
   }
@@ -193,7 +196,6 @@
   gap: clamp(8px, 2dvh, 22px);
   padding: clamp(12px, 2.5dvh, 24px);
 }
-.shipmas .hero-body h1 { font-size: clamp(24px, min(7.5vw, 5.6dvh), 48px); }
 .shipmas .hero-body > * { pointer-events: auto; }
 
 /* ── The dialog box (prompt, form, ticket) ── */
@@ -317,13 +319,14 @@
 
 /* The engine enters from the left, then the camera matches its speed. */
 @media (prefers-reduced-motion: no-preference) {
-  .shipmas .track {
+  .shipmas .track { animation: shipmas-rails 120ms steps(8) infinite; }
+  .shipmas [data-intro="true"] .track {
     animation: shipmas-track-in .32s ease-out 1.65s both,
       shipmas-rails 120ms steps(8) 2s infinite;
   }
-  .shipmas .train-row { animation: shipmas-arrive 2s cubic-bezier(.25,.5,.32,1) 1.9s both; }
-  .shipmas .train-row:focus-within { animation-duration: 0s; animation-delay: 0s; }
-  .shipmas .car-tag { animation: shipmas-fade .35s 3.55s both; }
+  .shipmas [data-intro="true"] .train-row { animation: shipmas-arrive 2s cubic-bezier(.25,.5,.32,1) 1.9s both; }
+  .shipmas [data-intro="true"] .train-row:focus-within { animation-duration: 0s; animation-delay: 0s; }
+  .shipmas [data-intro="true"] .car-tag { animation: shipmas-fade .35s 3.55s both; }
   .shipmas .loco::after {
     content: "";
     position: absolute;
@@ -399,25 +402,12 @@
 .shipmas .footer { padding-block: var(--space-5) var(--space-7); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3) var(--space-6); font-size: var(--step--1); color: var(--ice); }
 
 /* ── My tree ── */
-.shipmas .tree-page { position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); min-height: calc(100svh - 76px); }
-.shipmas .tree-stage { position: relative; z-index: 1; min-height: 600px; }
-.shipmas .tree-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.shipmas .hook { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; color: var(--gold); }
-.shipmas .hook:hover, .shipmas .hook:focus-visible { color: var(--snow); }
-.shipmas .hook-taken svg { opacity: 0; }
-.shipmas .hook-taken:hover svg, .shipmas .hook-taken:focus-visible svg { opacity: 1; }
-.shipmas .tree-side { position: relative; z-index: 2; margin: var(--space-6) var(--gutter) var(--space-7) 0; padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); align-self: start; }
-.shipmas .tree-side h1 { font-size: var(--step-3); line-height: 1.1; }
-.shipmas .picks { display: grid; gap: var(--space-2); }
-.shipmas .pick { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-1) var(--space-2); text-align: left; cursor: pointer; background: none; border: calc(4 * var(--px)) solid transparent; border-image: url("/shipmas/pixel/frame-panel.png") 4 fill / calc(4 * var(--px)) stretch; image-rendering: pixelated; }
-.shipmas .pick:hover { filter: brightness(1.12); }
-.shipmas .pick[aria-pressed="true"] { border-image-source: url("/shipmas/pixel/frame-gold.png"); }
-.shipmas .pick img, .shipmas .pick .thumb { width: 60px; height: 60px; object-fit: contain; }
-.shipmas .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.shipmas .switch { position: relative; width: calc(18 * var(--px)); height: calc(10 * var(--px)); border: 0; padding: 0; cursor: pointer; flex: none; background: var(--night0); box-shadow: inset 0 0 0 var(--px) var(--ice); }
-.shipmas .switch::after { content: ""; position: absolute; top: calc(2 * var(--px)); left: calc(2 * var(--px)); width: calc(6 * var(--px)); height: calc(6 * var(--px)); background: var(--ice); transition: transform 200ms steps(3); }
-.shipmas .switch[aria-checked="true"] { background: var(--red); box-shadow: inset 0 0 0 var(--px) var(--snow); }
-.shipmas .switch[aria-checked="true"]::after { transform: translateX(calc(8 * var(--px))); background: var(--snow); }
+.shipmas .town-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.shipmas .town-canvas[data-ready="false"], .shipmas .town-placeholder {
+  position: absolute; inset: 0; image-rendering: pixelated;
+  background: url("/shipmas/pixel/town.png") center bottom / var(--village-width) auto no-repeat;
+}
+.shipmas .bd-moon { position: absolute; top: 10%; right: 16%; width: calc(15 * var(--px)); height: auto; image-rendering: pixelated; }
 
 /* ── Gift stage ── */
 .shipmas .stage { position: fixed; inset: 0; z-index: 50; background: var(--night0); display: grid; grid-template-rows: auto 1fr auto; }
@@ -443,12 +433,12 @@
 }
 
 /* ── How it works ── */
-.shipmas .rules { display: grid; gap: var(--space-8); padding-block: var(--space-8); }
-.shipmas .rules h1 { font-size: var(--step-display); line-height: 1.05; max-width: 16ch; }
+.shipmas .rules { display: grid; gap: var(--space-6); padding-block: var(--space-6); }
+.shipmas .rules .plain { margin-top: var(--space-4); }
+.shipmas .rules h1 { font-size: var(--step-display); line-height: 1.1; text-align: center; }
 .shipmas .rules h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
-.shipmas .rules-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-7) var(--space-8); align-items: start; }
-.shipmas .rules-aside { display: grid; gap: var(--space-5); padding-top: var(--space-3); }
-.shipmas .rules-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--space-7) var(--space-8); padding: var(--space-6) var(--space-5); }
+.shipmas .rules .prose + .prose { margin-top: var(--space-4); }
+.shipmas .rules-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--space-6) var(--space-8); padding: var(--space-6) clamp(14px, 3vw, 40px); }
 .shipmas .rules dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: center; }
 .shipmas .rules dt { font-family: var(--pixel); font-weight: 500; }
 .shipmas .rules dd { margin: 0; color: var(--ice); }
@@ -458,14 +448,8 @@
 @media (max-width: 900px) {
   .shipmas .topbar-inner { gap: var(--space-2) var(--space-3); }
   .shipmas .brand-year, .shipmas .plate .plate-unit { display: none; }
-  .shipmas .brand-name { font-size: 1.5rem; }
   .shipmas .nav a { padding: 0 10px; }
-  .shipmas .nav-long { display: none; }
   .shipmas .dialog { gap: var(--space-4); padding: var(--space-4); }
-  .shipmas .scene-layer { right: 0; bottom: calc(40 * var(--px)); }
-  .shipmas .tree-page { grid-template-columns: 1fr; }
-  .shipmas .tree-stage { min-height: 62svh; }
-  .shipmas .tree-side { margin: 0 var(--gutter) var(--space-7); }
   .shipmas .reveal-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .shipmas .board .hide-sm { display: none; }
 }
@@ -480,6 +464,13 @@
 @media (max-width: 900px) {
   .shipmas .car-tag { font-size: clamp(7px, 1.25vw, 11px); padding: 3px 2px; }
   .shipmas .car-tag b { font-size: clamp(10px, 1.6vw, 14px); }
+}
+@media (max-width: 800px) {
+  .shipmas .nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .shipmas .nav a { justify-content: center; padding: 0; gap: 6px; font-size: 15px; }
+}
+@media (max-width: 390px) {
+  .shipmas .nav a { flex-direction: column; gap: 3px; padding-block: 4px; }
 }
 @media (max-width: 600px) {
   .shipmas .topbar-inner { padding-block: 4px; gap: 4px; }
@@ -496,5 +487,68 @@
 }
 
 .shipmas { font-synthesis: none; }
-.shipmas .hero-body h1 { font-size: clamp(22px, min(6vw, 5dvh), 44px); line-height: 1.2; }
+.shipmas .hero-body h1 { font-size: clamp(20px, min(5.4vw, 4.5dvh), 40px); line-height: 1.2; }
 .shipmas .sound-toggle[aria-pressed="true"] { color: var(--gold); }
+
+/* Accounts and submissions */
+.shipmas .ship-popup {
+  width: min(460px, 94vw); max-height: 90dvh; margin: auto; border: 0;
+  padding: 0; background: transparent; color: var(--snow); overflow-wrap: anywhere;
+}
+.shipmas .ship-popup::backdrop { background: rgb(5 13 27 / 65%); }
+.shipmas .popup-heading { display: flex; align-items: center; justify-content: space-between; }
+.shipmas .ship-popup .dialog { gap: 16px; }
+.shipmas .ship-popup form, .shipmas .ship-form, .shipmas .entry-details { display: grid; gap: 12px; }
+.shipmas .ship-popup form > *, .shipmas .ship-popup label { display: block; margin: 0; }
+.shipmas .ship-popup input, .shipmas .ship-form input:not([type=checkbox]), .shipmas .ship-form textarea {
+  display: block; width: 100%; min-width: 0; background: var(--night0); color: var(--snow);
+  border: 2px solid var(--ice); margin-top: 5px; padding: 9px 12px; border-radius: 0; font: inherit;
+}
+.shipmas .ship-form label { min-width: 0; }
+.shipmas .ship-form textarea { resize: vertical; }
+.shipmas .ship-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.shipmas .ship-form legend a { color: var(--gold); text-decoration: underline; }
+.shipmas .building-check { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.shipmas .building-check input { width: 20px; height: 20px; accent-color: var(--gold); cursor: pointer; }
+.shipmas .ship-popup p { color: var(--ice); }
+.shipmas .ship-popup button[type=submit] {
+  background: var(--gold); color: var(--night0); border: 0; border-radius: 0;
+  padding: 12px; width: 100%; margin-top: 10px;
+}
+.shipmas .ship-popup button, .shipmas .tree-hint { cursor: pointer; }
+.shipmas button:disabled { opacity: .6; cursor: wait; }
+.shipmas .entry-details { overflow-wrap: anywhere; }
+.shipmas .entry-details a { color: var(--gold); text-decoration: underline; }
+.shipmas .dialog [role=alert] { color: #ffb8ad; }
+.shipmas .tree-hint {
+  position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 90%; padding: 10px 14px; text-align: center;
+  border: 2px solid var(--ice); background: var(--night0); color: var(--snow);
+}
+.shipmas .ornaments { position: absolute; inset: 0; pointer-events: none; }
+.shipmas .ornament {
+  position: absolute; width: 42px; height: 42px; transform: translate(-50%, -50%);
+  pointer-events: auto; cursor: pointer; border: 0; padding: 0; background: transparent;
+}
+.shipmas .ornament:hover { outline: 2px dashed var(--gold); }
+.shipmas .tree-view { container-type: size; --village-width: clamp(100cqw, 176.707cqh, 215cqw); }
+.shipmas .town-canvas[data-ready="false"] + .ornaments {
+  inset: auto auto 0 50%; transform: translateX(-50%); width: var(--village-width); aspect-ratio: 440 / 249;
+}
+.shipmas .town-canvas[data-ready="false"] + .ornaments .ornament::after {
+  content: ""; display: block; margin: auto; width: 20px; height: 20px;
+  background: var(--red); border: 3px solid var(--gold); box-shadow: 0 -5px var(--iron);
+}
+@media (max-width: 990px) {
+  .shipmas .topbar-inner { column-gap: 6px; }
+  .shipmas .nav a { padding-inline: 6px; }
+}
+@media (max-width: 375px) {
+  .shipmas .brand-logo { display: none; }
+  .shipmas .account { font-size: 13px; }
+}
+.shipmas .hero-body .dialog:has(.ship-form) { gap: 12px; }
+@media (max-height: 850px) {
+  .shipmas .ship-form { gap: 8px; }
+  .shipmas .hero-body .dialog:has(.ship-form) { padding: 14px; gap: 8px; }
+}

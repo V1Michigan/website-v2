@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { opensAt } from '../data.js';
+import { Submission, SubmissionForm } from './submission.jsx';
+import { opensAt } from '../schedule.js';
+import { usePrompt } from '../use-prompt.js';
 
 function remainingTime(milliseconds) {
   const seconds = Math.ceil(milliseconds / 1000);
@@ -8,11 +10,16 @@ function remainingTime(milliseconds) {
     .join(':');
 }
 
-export default function Sign({ run }) {
+export default function Sign({ run, account }) {
+  const { user, loading, onAccount, submissions } = account;
+  const entry = submissions.entries.find(row => row.run === run.n);
+  const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(Date.now);
   const release = opensAt(run);
   const upcoming = now < release;
   const closed = now >= run.deadline;
+  const active = !upcoming && !closed;
+  const prompt = usePrompt(run, active);
 
   useEffect(() => {
     if (closed) return;
@@ -28,12 +35,29 @@ export default function Sign({ run }) {
   return (
     <section className="dialog f-dialog" aria-labelledby="prompt">
       <h1 id="prompt" aria-live="polite">
-        {upcoming ? 'Coming soon...' : closed ? 'This prompt has closed.' : run.prompt}
+        {upcoming ? 'Coming soon...' : closed ? 'This prompt has closed.' : prompt.data ?? (prompt.isError ? 'Prompt unavailable' : 'Loading prompt…')}
       </h1>
       {!closed && (
         <div className="countdown" role="timer" aria-label={upcoming ? 'Time until release' : 'Time remaining'}>
           <span className="num">{remainingTime((upcoming ? release : run.deadline) - now)}</span>
         </div>
+      )}
+      {active && prompt.isError && !prompt.data && (
+        <button className="link-btn" onClick={() => prompt.refetch()}>Retry</button>
+      )}
+      {entry && (!editing || closed) ? (
+        <>
+          <Submission entry={entry} />
+          {active && prompt.data && (
+            <button className="link-btn" onClick={() => setEditing(true)}>Edit submission</button>
+          )}
+          <a className="btn btn-go" href="#/tree">View ornament on My Tree</a>
+        </>
+      ) : active && prompt.data && (
+        loading || submissions.loading ? <p role="status">Loading…</p>
+          : !user ? <button className="btn btn-go" onClick={onAccount}>Sign in to submit</button>
+          : submissions.failed ? <button className="link-btn" onClick={() => submissions.retry()}>Couldn’t load submissions. Retry</button>
+          : <SubmissionForm run={run.n} entry={entry} submit={submissions.submit} onDone={() => setEditing(false)} />
       )}
     </section>
   );

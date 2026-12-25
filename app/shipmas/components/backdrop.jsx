@@ -12,6 +12,7 @@ export default function Backdrop({ scene = 'train', moving = false, snow = true,
     <div className={`backdrop scene-${scene} ${moving ? 'is-moving' : ''} ${className}`} aria-hidden="true">
       <div className="bd-sky" />
       <Aurora />
+      {scene === 'town' && <img className="bd-moon" src="/shipmas/pixel/moon.png" alt="" />}
       {(scene === 'train' || scene === 'gift') && (
         <>
           <div className="bd-layer bd-mountains" />

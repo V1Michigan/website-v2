@@ -13,9 +13,12 @@ export default function Scene({ mode = 'hill', hung = {}, lights = false, topper
   const [ready, setReady] = useState(0);
 
   useEffect(() => {
+    // Keep the static village visible when WebGL 2 is unavailable.
+    if (mode === 'town' && !canvasRef.current.getContext('webgl2', { alpha: true, powerPreference: 'high-performance' })) return;
     const ctrl = createTreeScene(canvasRef.current, {
       palette: 'express', scene: mode, reducedMotion: reduced(), autoRotate: autoRotate && !reduced(), interactive,
-      topper, lights, topperKind: 'northstar',
+      topper, lights, topperKind: 'northstar', render: mode === 'town' ? 'pixel' : 'smooth',
+      town: mode === 'town' ? { finale: true } : undefined,
     });
     ctrlRef.current = ctrl;
     setReady((n) => n + 1);
@@ -46,5 +49,5 @@ export default function Scene({ mode = 'hill', hung = {}, lights = false, topper
     return ctrlRef.current.onHooksMoved((list) => onHooks(onlyHooks(list)));
   }, [onHooks, ready]);
 
-  return <canvas ref={canvasRef} className={className} role="img" aria-label={label} />;
+  return <canvas ref={canvasRef} className={className} data-ready={!!ready} role="img" aria-label={ready ? label : 'Christmas tree in a snowy village'} />;
 }
