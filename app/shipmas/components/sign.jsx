@@ -11,7 +11,7 @@ function remainingTime(milliseconds) {
 }
 
 export default function Sign({ run, account }) {
-  const { user, loading, onAccount, submissions } = account;
+  const { user, loading, onAccount, onGift, submissions } = account;
   const entry = submissions.entries.find(row => row.run === run.n);
   const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -20,6 +20,11 @@ export default function Sign({ run, account }) {
   const closed = now >= run.deadline;
   const active = !upcoming && !closed;
   const prompt = usePrompt(run, active);
+
+  async function submit(values) {
+    const gift = await submissions.submit(values);
+    if (gift) onGift(gift);
+  }
 
   useEffect(() => {
     if (closed) return;
@@ -51,13 +56,15 @@ export default function Sign({ run, account }) {
           {active && prompt.data && (
             <button className="link-btn" onClick={() => setEditing(true)}>Edit submission</button>
           )}
-          <a className="btn btn-go" href="#/tree">View ornament on My Tree</a>
+          {entry.ornament && !entry.opened_at
+            ? <button className="btn btn-go" onClick={() => onGift(entry)}>Open your gift</button>
+            : <a className="btn btn-go" href="#/tree">View ornament on My Tree</a>}
         </>
       ) : active && prompt.data && (
         loading || submissions.loading ? <p role="status">Loading…</p>
           : !user ? <button className="btn btn-go" onClick={onAccount}>Sign in to submit</button>
           : submissions.failed ? <button className="link-btn" onClick={() => submissions.retry()}>Couldn’t load submissions. Retry</button>
-          : <SubmissionForm run={run.n} entry={entry} submit={submissions.submit} onDone={() => setEditing(false)} />
+          : <SubmissionForm run={run.n} entry={entry} submit={submit} onDone={() => setEditing(false)} />
       )}
     </section>
   );

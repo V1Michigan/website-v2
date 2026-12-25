@@ -1,14 +1,17 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
 import EmailOtpForm from '@/components/auth/email-otp-form';
 import { activeRun, RUNS } from './data.js';
 import { useTrainAudio } from './use-train-audio.js';
 import { useSubmissions } from './use-submissions.js';
+import { setMuted } from './sfx.js';
 import Sign from './components/sign.jsx';
 import { TopBar, TrainStrip } from './components/parts.jsx';
 import Backdrop from './components/backdrop.jsx';
 import Popup from './components/popup.jsx';
 import TreeView from './components/tree-view.jsx';
+
+const GiftStage = lazy(() => import('./components/gift-stage.jsx'));
 
 function useRoute() {
   const get = () => (['#/tree', '#/rules'].includes(window.location.hash) ? window.location.hash : '#/');
@@ -27,17 +30,32 @@ export default function App() {
   const sound = useTrainAudio();
   const [showAccount, setShowAccount] = useState(false);
   const submissions = useSubmissions(user?.id);
-  const account = { user, loading, submissions, onAccount: () => setShowAccount(true) };
+  const [gift, setGift] = useState(null); // the entry being unwrapped
+  const [arriving, setArriving] = useState(null); // the run whose ornament has yet to land on the tree
+  const { enabled: soundOn, setQuiet } = sound;
+  const account = { user, loading, submissions, onAccount: () => setShowAccount(true), onGift: setGift };
   const close = () => setShowAccount(false);
+  const closeGift = () => setGift(null);
+  const onArrived = useCallback(() => setArriving(null), []);
+
+  useEffect(() => setMuted(!soundOn), [soundOn]);
+  useEffect(() => setQuiet(!!gift), [gift, setQuiet]);
 
   return (
     <>
       <TopBar route={route} sound={sound} user={user} loading={loading} onAccount={account.onAccount} />
       <main>
         {route === '#/' && <Today intro={intro} onChime={sound.chime} account={account} />}
-        {route === '#/tree' && <TreeView key={user?.id} account={account} />}
+        {route === '#/tree' && <TreeView key={user?.id} account={account} arriving={arriving} onArrived={onArrived} busy={!!gift} />}
         {route === '#/rules' && <RulesView />}
       </main>
+      {gift && (
+        <Suspense fallback={<div className="stage-loading" />}>
+          <GiftStage gift={gift} sound={sound} onClose={closeGift}
+            onOpened={() => { setArriving(gift.run); submissions.openGift(gift.run); }}
+            onHang={() => { closeGift(); window.location.hash = '#/tree'; }} />
+        </Suspense>
+      )}
       {showAccount && (
         <Popup title={user ? 'Account' : 'Sign in'} onClose={close}>
           {user ? (
@@ -81,11 +99,11 @@ function TrainScene({ intro, currentRun, onChime, account }) {
   useEffect(() => {
     if (!selectedRun) return;
     function dismiss(event) {
-      if (document.querySelector('.ship-popup[open]')) return;
+      if (document.querySelector('.shipmas dialog[open]')) return;
       if (!event.target.closest('#run-panel .dialog, .car-button, .sound-toggle')) setSelectedRun(null);
     }
     function onKey(event) {
-      if (event.key !== 'Escape' || document.querySelector('.ship-popup[open]')) return;
+      if (event.key !== 'Escape' || document.querySelector('.shipmas dialog[open]')) return;
       document.querySelector('.shipmas .car-button[aria-expanded="true"]')?.focus();
       setSelectedRun(null);
     }
@@ -124,7 +142,12 @@ function RulesView() {
             <h2>How to play</h2>
             <p className="prose">Choose today’s train car to see the prompt. Start fresh or add something to a project you’re already building. Any language or tool works.</p>
             <p className="prose">Share your project in <a href="https://v1michigan.com/slack?utm_source=website" target="_blank" rel="noopener noreferrer">#building</a> on V1 Slack. Then sign in with an email code, submit your project name and description, and confirm you posted.</p>
-            <p className="prose">You can resubmit until the prompt closes. Only your latest submission counts. Select an ornament on My Tree to revisit what you built.</p>
+            <p className="prose">You can resubmit until the prompt closes. Only your latest submission counts.</p>
+          </section>
+          <section>
+            <h2>Gifts</h2>
+            <p className="prose">Your first submission to each prompt earns a gift with one ornament inside. Half are common, 35% are rare and 15% are legendary, and you’ll never get the same one twice. Resubmitting keeps the gift you have.</p>
+            <p className="prose">Ornaments hang on My Tree. Select one to see what it is and what you built for it.</p>
           </section>
           <section>
             <h2>Schedule</h2>

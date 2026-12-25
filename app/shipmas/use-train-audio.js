@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const levels = { rails: 0.42, wind: 0.2, winter: 0.28, whistle: 0.42, chime: 0.55 };
 
@@ -9,6 +9,7 @@ function createPlayer() {
   master.connect(context.destination);
   const controller = new AbortController();
   const buffers = new Map();
+  let volume = 1;
 
   async function load(name) {
     const response = await fetch(`/shipmas/audio/${name}.mp3`, { signal: controller.signal });
@@ -34,7 +35,7 @@ function createPlayer() {
       await Promise.all(Object.keys(levels).map(load));
       if (controller.signal.aborted) return;
       for (const name of ['rails', 'wind', 'winter']) play(name, true);
-      master.gain.linearRampToValueAtTime(1, context.currentTime + 0.8);
+      master.gain.linearRampToValueAtTime(volume, context.currentTime + 0.8);
       if (whistleAt !== null) {
         const delay = Math.max(0, whistleAt - performance.now());
         const whistle = setTimeout(() => play('whistle'), delay);
@@ -42,6 +43,10 @@ function createPlayer() {
       }
     },
     chime() { play('chime'); },
+    quiet(on) {
+      volume = on ? 0.25 : 1;
+      master.gain.setTargetAtTime(volume, context.currentTime, 0.2);
+    },
     visibility() {
       if (document.hidden) context.suspend();
       else context.resume();
@@ -58,6 +63,7 @@ function createPlayer() {
 export function useTrainAudio() {
   const player = useRef(null);
   const entrance = useRef(null);
+  const quiet = useRef(false);
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
@@ -84,6 +90,7 @@ export function useTrainAudio() {
     const next = createPlayer();
     player.current = next;
     setEnabled(true);
+    if (quiet.current) next.quiet(true);
     try {
       await next.start(entrance.current);
       if (player.current === next) entrance.current = null;
@@ -96,5 +103,11 @@ export function useTrainAudio() {
     }
   }
 
-  return { enabled, toggle, chime: () => player.current?.chime() };
+  // Turns the train down while something else has the stage.
+  const setQuiet = useCallback((on) => {
+    quiet.current = on;
+    player.current?.quiet(on);
+  }, []);
+
+  return { enabled, toggle, setQuiet, chime: () => player.current?.chime() };
 }

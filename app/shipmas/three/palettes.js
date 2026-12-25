@@ -48,7 +48,6 @@ export const GINGERBREAD = {
   glow: '#FFB95E', litDim: 0.72,
 
   gift: { paper: '#D42E2A', ribbon: '#FFF8EE', bow: '#FFF8EE', tissue: '#F4EADC' },
-  rarityGlow: { legendary: '#E8B84A' },          // only Legendary lights the board; rarity otherwise reads from the sugar marks
   glowStrength: 0.3,                                  // warm wash on facets near lit bulbs
 
   ornament: {
@@ -175,7 +174,6 @@ export const EXPRESS = {
   gumdrops: ['#D8283A', '#EECD5E', '#2E6B47'],
   trunk: '#4E3523', ink: '#0A1628',
   gift: { paper: '#D8283A', ribbon: '#EECD5E', bow: '#EECD5E', tissue: '#E6EDF5' },
-  rarityGlow: { legendary: '#EECD5E' },
 };
 
 export const PALETTES = { gingerbread: GINGERBREAD, trailMap: TRAIL_MAP, maizeNight: MAIZE_NIGHT, express: EXPRESS };

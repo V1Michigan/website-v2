@@ -14,15 +14,21 @@ const nav = [
   ['#/rules', 'Rules', 'navRules'],
 ];
 
+export function Brand({ href }) {
+  return (
+    <a className="brand" href={href}>
+      <img className="brand-logo" src="/shipmas/v1-logo-160.png" alt="V1 Michigan" width="45" height="45" />
+      <img className="wordmark" src="/shipmas/pixel/wordmark.png" alt="Shipmas" width="60" height="17" />
+      <span className="brand-year">2026</span>
+    </a>
+  );
+}
+
 export function TopBar({ route, user, loading, onAccount, sound }) {
   return (
     <header className="topbar">
       <div className="wrap topbar-inner">
-        <a className="brand" href="#/">
-          <img className="brand-logo" src="/shipmas/v1-logo-160.png" alt="V1 Michigan" width="45" height="45" />
-          <img className="wordmark" src="/shipmas/pixel/wordmark.png" alt="Shipmas" width="60" height="17" />
-          <span className="brand-year">2026</span>
-        </a>
+        <Brand href="#/" />
         <nav className="nav" aria-label="Main">
           {nav.map(([href, label, icon]) => (
             <a key={href} href={href} aria-current={route === href ? 'page' : undefined}>
@@ -35,20 +41,26 @@ export function TopBar({ route, user, loading, onAccount, sound }) {
           <button type="button" className="btn btn-line btn-sm account" disabled={loading} onClick={onAccount}>
             {user ? 'Account' : 'Sign in'}
           </button>
-          <button
-            type="button"
-            className="icon-btn sound-toggle"
-            aria-label="Train sound"
-            aria-pressed={sound.enabled}
-            title={sound.enabled ? 'Turn sound off' : 'Turn sound on'}
-            onClick={sound.toggle}
-          >
-            <PixelIcon name={sound.enabled ? 'soundOn' : 'soundOff'} />
-          </button>
+          <SoundToggle sound={sound} />
         </div>
       </div>
       <div className="eave" aria-hidden="true" />
     </header>
+  );
+}
+
+export function SoundToggle({ sound }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn sound-toggle"
+      aria-label="Sound"
+      aria-pressed={sound.enabled}
+      title={sound.enabled ? 'Turn sound off' : 'Turn sound on'}
+      onClick={sound.toggle}
+    >
+      <PixelIcon name={sound.enabled ? 'soundOn' : 'soundOff'} />
+    </button>
   );
 }
 
