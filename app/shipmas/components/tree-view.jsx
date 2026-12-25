@@ -71,7 +71,7 @@ export function OrnamentPopup({ gift, onClose, children }) {
 // `arriving` is the run whose gift was just opened. Its ornament drops onto the tree
 // once the tree is in view.
 export default function TreeView({ account, arriving, onArrived, busy }) {
-  const { user, onAccount, onGift, submissions } = account;
+  const { user, google, onGift, submissions } = account;
   const { entries, loading, giftsLoading } = submissions;
   const [selected, setSelected] = useState(null);
   const [sharing, setSharing] = useState(false);
@@ -98,7 +98,9 @@ export default function TreeView({ account, arriving, onArrived, busy }) {
         {failed ? (
           <button className="tree-hint" onClick={() => failed()}>Couldn’t load your tree. Retry</button>
         ) : account.loading || loading || giftsLoading ? null : !user ? (
-          <button className="tree-hint" onClick={onAccount}>Sign in to see your ornaments</button>
+          <button className="tree-hint" disabled={google.pending} onClick={() => google.signIn()}>
+            {google.pending ? 'Opening Google…' : 'Continue with Google'}
+          </button>
         ) : !entries.length ? (
           <a className="tree-hint" href="#/">Submit a project to earn your first ornament →</a>
         ) : (

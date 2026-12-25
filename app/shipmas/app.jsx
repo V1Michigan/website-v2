@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
-import EmailOtpForm from '@/components/auth/email-otp-form';
+import { readReturn, useGoogleSignIn } from './use-google-sign-in.js';
 import { activeRun, RUNS } from './data.js';
 import { useTrainAudio } from './use-train-audio.js';
 import { useSubmissions } from './use-submissions.js';
@@ -15,9 +15,16 @@ const GiftStage = lazy(() => import('./components/gift-stage.jsx'));
 
 function useRoute() {
   const get = () => (['#/tree', '#/rules'].includes(window.location.hash) ? window.location.hash : '#/');
-  const [page, setPage] = useState(() => ({ route: get(), intro: true }));
+  const [page, setPage] = useState(() => {
+    const saved = readReturn();
+    return saved ? { route: saved.route, intro: false, returning: saved } : { route: get(), intro: true };
+  });
   useEffect(() => {
-    const on = () => { setPage({ route: get(), intro: false }); window.scrollTo(0, 0); };
+    const on = () => {
+      if (!window.location.hash && readReturn()) return;
+      setPage({ route: get(), intro: false });
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -26,15 +33,16 @@ function useRoute() {
 
 export default function App() {
   const { user, loading, signOut } = useAuth();
-  const { route, intro } = useRoute();
+  const { route, intro, returning } = useRoute();
+  const google = useGoogleSignIn({ route, returning, user, loading });
   const sound = useTrainAudio();
   const [showAccount, setShowAccount] = useState(false);
   const submissions = useSubmissions(user?.id);
   const [gift, setGift] = useState(null); // the entry being unwrapped
   const [arriving, setArriving] = useState(null); // the run whose ornament has yet to land on the tree
   const { enabled: soundOn, setQuiet } = sound;
-  const account = { user, loading, submissions, onAccount: () => setShowAccount(true), onGift: setGift };
-  const close = () => setShowAccount(false);
+  const account = { user, loading, submissions, google, onGift: setGift };
+  const close = () => { setShowAccount(false); google.dismiss(); };
   const closeGift = () => setGift(null);
   const onArrived = useCallback(() => setArriving(null), []);
 
@@ -43,9 +51,9 @@ export default function App() {
 
   return (
     <>
-      <TopBar route={route} sound={sound} user={user} loading={loading} onAccount={account.onAccount} />
+      <TopBar route={route} sound={sound} user={user} loading={loading || google.pending} onAccount={() => setShowAccount(true)} />
       <main>
-        {route === '#/' && <Today intro={intro} onChime={sound.chime} account={account} />}
+        {route === '#/' && <Today initialRun={returning?.run} intro={intro} onChime={sound.chime} account={account} />}
         {route === '#/tree' && <TreeView key={user?.id} account={account} arriving={arriving} onArrived={onArrived} busy={!!gift} />}
         {route === '#/rules' && <RulesView />}
       </main>
@@ -56,21 +64,28 @@ export default function App() {
             onHang={() => { closeGift(); window.location.hash = '#/tree'; }} />
         </Suspense>
       )}
-      {showAccount && (
+      {(showAccount || google.error) && (
         <Popup title={user ? 'Account' : 'Sign in'} onClose={close}>
           {user ? (
             <>
               <p>{user.email}</p>
               <button className="btn btn-line" onClick={async () => { await signOut(); close(); }}>Sign out</button>
             </>
-          ) : <EmailOtpForm onVerified={close} />}
+          ) : (
+            <>
+              {google.error && <p role="alert">{google.error}</p>}
+              <button className="btn btn-go" disabled={google.pending} onClick={() => google.signIn()}>
+                {google.pending ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+            </>
+          )}
         </Popup>
       )}
     </>
   );
 }
 
-function Today({ intro, onChime, account }) {
+function Today({ initialRun, intro, onChime, account }) {
   const [currentRun, setCurrentRun] = useState(() => activeRun());
 
   useEffect(() => {
@@ -85,11 +100,11 @@ function Today({ intro, onChime, account }) {
     };
   }, []);
 
-  return <TrainScene intro={intro} account={account} onChime={onChime} currentRun={currentRun} />;
+  return <TrainScene initialRun={initialRun} intro={intro} account={account} onChime={onChime} currentRun={currentRun} />;
 }
 
-function TrainScene({ intro, currentRun, onChime, account }) {
-  const [selectedRun, setSelectedRun] = useState(null);
+function TrainScene({ initialRun, intro, currentRun, onChime, account }) {
+  const [selectedRun, setSelectedRun] = useState(() => RUNS.find(run => run.n === initialRun) ?? null);
 
   function selectRun(run) {
     if (run) onChime();
@@ -141,7 +156,7 @@ function RulesView() {
           <section>
             <h2>How to play</h2>
             <p className="prose">Choose today’s train car to see the prompt. Start fresh or add something to a project you’re already building. Any language or tool works.</p>
-            <p className="prose">Share your project in <a href="https://v1michigan.com/slack?utm_source=website" target="_blank" rel="noopener noreferrer">#building</a> on V1 Slack. Then sign in with an email code, submit your project name and description, and confirm you posted.</p>
+            <p className="prose">Share your project in <a href="https://v1michigan.com/slack?utm_source=website" target="_blank" rel="noopener noreferrer">#building</a> on V1 Slack. Then sign in with Google, submit your project name and description, and confirm you posted.</p>
             <p className="prose">You can resubmit until the prompt closes. Only your latest submission counts.</p>
           </section>
           <section>

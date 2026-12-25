@@ -11,7 +11,7 @@ function remainingTime(milliseconds) {
 }
 
 export default function Sign({ run, account }) {
-  const { user, loading, onAccount, onGift, submissions } = account;
+  const { user, loading, google, onGift, submissions } = account;
   const entry = submissions.entries.find(row => row.run === run.n);
   const [editing, setEditing] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -62,7 +62,9 @@ export default function Sign({ run, account }) {
         </>
       ) : active && prompt.data && (
         loading || submissions.loading ? <p role="status">Loading…</p>
-          : !user ? <button className="btn btn-go" onClick={onAccount}>Sign in to submit</button>
+          : !user ? <button className="btn btn-go" disabled={google.pending} onClick={() => google.signIn(run.n)}>
+              {google.pending ? 'Opening Google…' : 'Continue with Google'}
+            </button>
           : submissions.failed ? <button className="link-btn" onClick={() => submissions.retry()}>Couldn’t load submissions. Retry</button>
           : <SubmissionForm run={run.n} entry={entry} submit={submit} onDone={() => setEditing(false)} />
       )}
