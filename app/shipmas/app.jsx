@@ -147,7 +147,7 @@ function RulesView() {
           <section>
             <h2>Gifts</h2>
             <p className="prose">Your first submission to each prompt earns a gift with one ornament inside. Half are common, 35% are rare and 15% are legendary, and you’ll never get the same one twice. Resubmitting keeps the gift you have.</p>
-            <p className="prose">Ornaments hang on My Tree. Select one to see what it is and what you built for it.</p>
+            <p className="prose">Ornaments hang on My Tree. Select one to see what it is and what you built for it. Share your tree as a picture, or make a public link.</p>
           </section>
           <section>
             <h2>Schedule</h2>

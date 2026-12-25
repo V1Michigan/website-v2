@@ -6,6 +6,7 @@ import { usePrompt } from '../use-prompt.js';
 import Backdrop from './backdrop.jsx';
 import { OrnamentThumb, Rarity } from './parts.jsx';
 import Popup from './popup.jsx';
+import ShareTree from './share-tree.jsx';
 import { Submission } from './submission.jsx';
 
 const Scene = lazy(() => import('../three/scene.jsx'));
@@ -73,6 +74,7 @@ export default function TreeView({ account, arriving, onArrived, busy }) {
   const { user, onAccount, onGift, submissions } = account;
   const { entries, loading, giftsLoading } = submissions;
   const [selected, setSelected] = useState(null);
+  const [sharing, setSharing] = useState(false);
   const opened = useMemo(() => entries.filter(({ opened_at }) => opened_at), [entries]);
   const hung = useMemo(() => opened.filter(({ run }) => run !== arriving), [opened, arriving]);
   const waiting = entries.find(({ ornament, opened_at }) => ornament && !opened_at);
@@ -99,9 +101,12 @@ export default function TreeView({ account, arriving, onArrived, busy }) {
           <button className="tree-hint" onClick={onAccount}>Sign in to see your ornaments</button>
         ) : !entries.length ? (
           <a className="tree-hint" href="#/">Submit a project to earn your first ornament →</a>
-        ) : waiting ? (
-          <button type="button" className="btn btn-go" onClick={() => onGift(waiting)}>Open your gift</button>
-        ) : null}
+        ) : (
+          <>
+            {waiting && <button type="button" className="btn btn-go" onClick={() => onGift(waiting)}>Open your gift</button>}
+            {opened.length > 0 && <button type="button" className={`btn ${waiting ? 'btn-line' : 'btn-go'}`} onClick={() => setSharing(true)}>Share your tree</button>}
+          </>
+        )}
       </div>
       {selected && (
         <OrnamentPopup gift={selected} onClose={() => setSelected(null)}>
@@ -110,6 +115,7 @@ export default function TreeView({ account, arriving, onArrived, busy }) {
           <Submission entry={selected} />
         </OrnamentPopup>
       )}
+      {sharing && <ShareTree gifts={opened} userId={user.id} onClose={() => setSharing(false)} />}
     </div>
   );
 }
