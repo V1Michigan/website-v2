@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PALETTES, DEFAULT_PALETTE } from './palettes.js';
 import {
   buildTree, buildGround, buildDistant, buildBoardWorld, buildGiftParts, buildOrnament,
-  paint, ORNAMENT_KINDS, RARITY_RANK, TREE_TOP, groundHeight,
+  paint, ORNAMENT_KINDS, TREE_TOP, groundHeight,
 } from './models.js';
 import { buildScenery, buildRuns, townHeight, TREE_SPOT } from './town3d.js';
 
@@ -332,27 +332,6 @@ function makeGlowPoints(n, mat) {
   return pts;
 }
 
-// flat glow disc on the ground (rarity hint)
-function makeGlowDisc(radius = 0.4) {
-  const m = premultAdditive(new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color() }, uA: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 uColor; uniform float uA; varying vec2 vUv;
-      void main(){ vec2 p = vUv*2.0-1.0; float d = dot(p,p); if (d>1.0) discard;
-      float a = exp(-d*3.2)*(1.0-d)*uA;
-      gl_FragColor = vec4(uColor*a, a*0.9);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }`,
-    transparent: true, depthWrite: false, fog: false,
-  }));
-  m.userData.owned = true;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), m);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.renderOrder = 5;
-  return mesh;
-}
-
 // ---------------------------------------------------------------------------
 // materials (one set per scene; recoloured on palette change)
 
@@ -563,7 +542,8 @@ function makeLoop(canvas, step) {
   let raf = 0, last = 0, visible = true, onscreen = true, disposed = false;
   const tick = (now) => {
     raf = 0;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    // a frame's timestamp can be older than the wake that asked for it
+    const dt = clamp((now - last) / 1000 || 0.016, 0, 0.05);
     last = now;
     const more = step(dt, now / 1000);
     if (more && visible && onscreen && !disposed) raf = requestAnimationFrame(tick);
@@ -1400,200 +1380,156 @@ export function renderOrnament(kind, { size = 512, tint, palette, angle = -0.42,
 }
 
 // ---------------------------------------------------------------------------
-// gift stage: wrapped box -> nudges -> open -> ornaments rise wrapped -> reveal
+// gift stage: the box drops in -> nudges -> charges up -> bursts -> one ornament
+
+// The charge climbs these colours and stops at the gift's own rarity.
+const CHARGE = { common: '#9DB7D6', rare: '#4C8DFF', legendary: '#EECD5E' };
+const CONFETTI = ['#D8283A', '#EECD5E', '#3FB950', '#4C8DFF', '#F4F8FC'];
+
+// A sunburst with an open middle, so a gold ornament never sits on gold rays.
+function rayGeometry(count = 14, inner = 0.72, outer = 1.6) {
+  const p = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2, b = a + Math.PI / count;
+    const at = (angle, r) => [Math.cos(angle) * r, Math.sin(angle) * r, 0];
+    p.push(...at(a, inner), ...at(a, outer), ...at(b, outer), ...at(a, inner), ...at(b, outer), ...at(b, inner));
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+}
 
 /**
- * createGiftStage(canvas, options) -> controller
- * options: { palette, paper?: '#hex', ribbon?: '#hex', reducedMotion, maxPixelRatio }
+ * createGiftStage(canvas, { palette, reducedMotion, onLand }) -> controller
  */
 export function createGiftStage(canvas, options = {}) {
-  let pal = resolvePalette(options.palette);
-  const reduced = options.reducedMotion ?? reducedMotionQuery();
-  const renderer = makeRenderer(canvas, options);
+  const opts = { render: 'pixel', pixelFps: 24, ...options };
+  const pal = resolvePalette(opts.palette);
+  const reduced = opts.reducedMotion ?? reducedMotionQuery();
+  const renderer = makeRenderer(canvas, opts);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   const rig = new LightRig(scene, renderer, { shadowSize: 1.3, shadowCenter: [0, 0.3, 0] });
-  const mats = pixelMaterials(makeMaterials(), options);
+  const mats = pixelMaterials(makeMaterials(), opts);
   const bursts = new Bursts();
   let time = 0, loop = null;
 
-  // a small sugar-dusted board (or snow patch) to stand on
-  let world = null;
-  function ensureWorld() {
-    const style = pal.world ?? 'snow';
-    if (world && world.userData.style === style) return;
-    if (world) { scene.remove(world); disposeObject(world); }
-    world = buildWorld(style, 'tree-only', mats);
-    world.scale.set(0.82, 1, 0.62);
-    world.position.y = -world.userData.baseY;
-    scene.add(world);
-  }
-  ensureWorld();
+  const world = buildWorld(pal.world ?? 'snow', 'tree-only', mats);
+  world.scale.set(0.6, 1, 0.46);
+  world.position.y = -world.userData.baseY;
+  scene.add(world);
 
-  const tint = (options.paper || options.ribbon) ? { paper: options.paper, ribbon: options.ribbon, bow: options.ribbon } : null;
-  const parts = buildGiftParts(0.42);
+  const parts = buildGiftParts(0.6);
   const box = new THREE.Group();
-  const baseMesh = new THREE.Mesh(parts.base, mats.matte);
   const lid = new THREE.Group();
-  const lidMesh = new THREE.Mesh(parts.lid, mats.matte);
+  const baseMesh = new THREE.Mesh(parts.base, mats.matte), lidMesh = new THREE.Mesh(parts.lid, mats.matte);
   for (const m of [baseMesh, lidMesh]) { m.castShadow = true; m.receiveShadow = true; }
   lid.add(lidMesh);
   const LID_Y = parts.height - parts.lidHeight * 0.35;
-  lid.position.y = LID_Y;
-  box.add(baseMesh, lid);
-  box.position.set(0, 0, -0.12);
-  scene.add(box);
 
-  const st = { y: 0, vy: 0, q: 0, qv: 0, yaw: 0, yawV: 0, tilt: 0, tiltV: 0, pending: null, airborne: false };
-  const lidSt = { open: false, t: 0, gone: false, jig: 0, jigV: 0 };
-  let orn = [];
+  // light escaping under the lid, and the rays behind the box
+  const glow = new THREE.MeshBasicMaterial({ color: CHARGE.common, side: THREE.DoubleSide });
+  const hot = new THREE.MeshBasicMaterial();
+  const setGlow = (rarity) => {
+    glow.color.set(CHARGE[rarity]);
+    hot.color.set(CHARGE[rarity]).lerp(new THREE.Color('#F4F8FC'), 0.6);
+  };
+  setGlow('common');
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(parts.size * 0.96, 1, parts.size * 0.96).translate(0, 0.5, 0), hot);
+  seam.position.y = LID_Y - 0.01;
+  const rays = new THREE.Mesh(rayGeometry(), glow);
+  rays.position.set(0, 0.7, -1.1);
+  box.add(baseMesh, seam, lid);
+  scene.add(box, rays);
 
-  function paintAll() {
-    ensureWorld();
-    paintWorld(world, pal);
-    paint(parts.base, pal, tint); paint(parts.lid, pal, tint);
-    for (const o of orn) {
-      if (o.revealed) repaintOrnament(o.obj, pal);
-      else for (const m of o.obj.userData.meshes) paint(m.geometry, pal, null, { role: 'tissue' });
-      { const gc = pal.rarityGlow?.[o.rarity]; if (gc) o.glow.material.uniforms.uColor.value.set(gc); o.glow.visible = !!gc; }
-    }
-  }
+  const st = { y: reduced ? 0 : 2.6, vy: 0, q: 0, qv: 0, yaw: 0, yawV: 0, tilt: 0, tiltV: 0, pending: null, airborne: !reduced, landed: reduced };
+  const lidSt = { t: -1, jig: 0, jigV: 0 };
+  const power = { to: 0, now: 0, shake: 0 };
+  let prize = null;
 
+  const view = { from: new THREE.Vector3(), target: new THREE.Vector3() };
   function frame() {
     const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    // the row of three spans ~58% of the width; ornaments sit ~41% down the canvas,
-    // leaving the bottom third for labels and buttons
-    const needH = 1.75, needW = 2.6;
-    const d = Math.max(needH / 2 / tanV, needW / 2 / (tanV * camera.aspect));
-    const el = THREE.MathUtils.degToRad(13);
-    let ty = 0.3;
-    const row = new THREE.Vector3(0, 0.56, 0.42);
-    for (let k = 0; k < 4; k++) {
-      camera.position.set(0, ty + Math.sin(el) * d, Math.cos(el) * d);
-      camera.lookAt(0, ty, 0);
-      camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      const ndc = row.clone().project(camera).y;
-      ty += (ndc - (1 - 2 * 0.41)) * tanV * d * 0.9;
-    }
+    const d = Math.max(2.5 / 2 / tanV, 1.75 / 2 / (tanV * camera.aspect));
+    const tilt = THREE.MathUtils.degToRad(11);
+    // aim low, so the box and the ornament sit above the caption
+    view.target.set(0, 0.58 - 0.16 * tanV * d, 0);
+    view.from.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d).add(view.target);
+    placeCamera();
     const s = pointScale(renderer, camera);
     scene.traverse((o) => { if (o.isPoints) o.material.uniforms.uScale.value = s; });
     bursts.setScale(s);
     render();
     loop?.wake();
   }
+  function placeCamera() {
+    camera.position.copy(view.from).lerp(view.target, power.now * 0.17); // leans in as the box charges
+    camera.position.x += Math.sin(time * 71) * power.shake;
+    camera.position.y += Math.sin(time * 53) * power.shake;
+    camera.lookAt(view.target.x + Math.sin(time * 71) * power.shake, view.target.y, 0);
+    camera.updateProjectionMatrix();
+  }
 
-  function nudge(level = 1) {
-    level = clamp(Math.round(level), 1, 3);
-    if (reduced || lidSt.open) return Promise.resolve();
+  function kick(level) {
     // anticipation: squash first, take off once the spring has loaded
     st.qv -= 1.4 + 0.5 * level;
-    st.pending = { at: time + 0.11, vy: 0.75 + 0.42 * level, level };
+    st.pending = { at: time + 0.09, vy: 0.7 + 0.35 * level, level };
     lidSt.jigV += 2 + level;
-    loop.wake();
-    return new Promise((res) => setTimeout(res, 520 + level * 90));
   }
 
-  function open() {
-    if (lidSt.open) return Promise.resolve();
-    lidSt.open = true;
-    if (reduced) { lidSt.gone = true; lid.visible = false; render(); return Promise.resolve(); }
+  function nudge(level) {
+    if (reduced || prize) return;
+    if (!st.pending) kick(level);
+    power.to = level * 0.12;
+    power.shake = 0.004 * level;
+    loop.wake();
+  }
+
+  // one step of the climb; `level` counts up from 1
+  function charge(rarity, level) {
+    if (reduced || prize) return;
+    setGlow(rarity);
+    kick(level);
+    power.to = 0.4 + level * 0.2;
+    power.shake = 0.008 + 0.006 * level;
+    bursts.emit(box, new THREE.Vector3(0, LID_Y, 0), CHARGE[rarity], { count: 10 + level * 6, speed: 0.8 + level * 0.25, size: 0.06, up: 0.7 });
+    loop.wake();
+  }
+
+  function burst(kind, tint) {
+    if (prize) return;
+    const obj = makeOrnament(kind, tint, pal, mats, { shadows: true, sparkle: true });
+    const { rarity } = ORNAMENT_KINDS[kind];
+    const b = obj.userData.built;
+    const s = 0.92 / Math.max(b.height, b.radius * 2.1);
+    obj.scale.setScalar(s);
+    obj.position.y = -b.center * s;
+    if (obj.userData.sparkles) obj.userData.sparkles.material.uniforms.uScale.value = pointScale(renderer, camera);
+    const root = new THREE.Group();
+    root.add(obj);
+    scene.add(root);
+    prize = { obj, root, t: reduced ? 1 : 0, legendary: rarity === 'legendary', cheered: reduced };
+    setGlow(rarity);
+    power.to = 0;
+    if (reduced) { box.visible = false; placePrize(); render(); return; }
     lidSt.t = 0;
-    st.qv -= 1.6;
-    bursts.emit(box, new THREE.Vector3(0, parts.height + 0.02, 0), pal.ornament.sparkle, { count: 20, speed: 0.75, size: 0.05, up: 0.8 });
+    power.shake = 0.035;
+    for (const color of CONFETTI) bursts.emit(scene, new THREE.Vector3(0, LID_Y, 0), color, { count: prize.legendary ? 20 : 12, speed: 2.6, size: 0.075, up: 1.1, life: 1.5 });
     loop.wake();
-    return new Promise((res) => setTimeout(res, 900));
   }
 
-  const slotsFor = (n) => (n === 1 ? [0] : n === 2 ? [-0.3, 0.3] : [-0.52, 0, 0.52]);
-
-  function clearOrnaments() {
-    for (const o of orn) { scene.remove(o.root); scene.remove(o.glow); disposeObject(o.obj); disposeObject(o.glow); }
-    orn = [];
-  }
-
-  // kinds: ['duck', 'bauble', {kind:'bauble', tint:'#D42E2A'}]; sorted worst -> best (left -> right)
-  function showOrnaments(kinds = []) {
-    clearOrnaments();
-    const list = kinds.slice(0, 3).map((k, i) => (typeof k === 'string' ? { kind: k, i } : { ...k, i }))
-      .sort((a, b) => (RARITY_RANK[ORNAMENT_KINDS[a.kind].rarity] - RARITY_RANK[ORNAMENT_KINDS[b.kind].rarity]) || a.i - b.i);
-    const xs = slotsFor(list.length);
-    const sc = pointScale(renderer, camera);
-    orn = list.map((k, i) => {
-      const obj = makeOrnament(k.kind, k.tint, pal, mats, { shadows: true, sparkle: true });
-      const fullMats = obj.userData.meshes.map((m) => m.material);
-      for (const m of obj.userData.meshes) { paint(m.geometry, pal, null, { role: 'tissue' }); m.material = mats.tissue; }
-      if (obj.userData.sparkles) { obj.userData.sparkles.visible = false; obj.userData.sparkles.material.uniforms.uScale.value = sc; }
-      if (obj.userData.flame) obj.userData.flame.visible = false;
-      const b = obj.userData.built;
-      const s = 0.36 / Math.max(b.height, b.radius * 2.4);
-      obj.scale.setScalar(s);
-      obj.position.y = -b.center * s;
-      const root = new THREE.Group();
-      root.add(obj);
-      scene.add(root);
-      const rarity = ORNAMENT_KINDS[k.kind].rarity;
-      const glow = makeGlowDisc(0.24);
-      const glowColor = pal.rarityGlow?.[rarity];
-      if (glowColor) glow.material.uniforms.uColor.value.set(glowColor); else glow.visible = false;
-      glow.position.set(xs[i], 0.02, 0.42);
-      scene.add(glow);
-      obj.updateMatrixWorld(true);
-      const bb = new THREE.Box3().setFromObject(obj);
-      const o = {
-        kind: k.kind, rarity, obj, root, glow, fullMats, revealed: false, s, minY: bb.min.y, maxY: bb.max.y,
-        from: new THREE.Vector3(0, parts.height * 0.7, -0.12), to: new THREE.Vector3(xs[i], 0.56, 0.42),
-        t: reduced ? 1 : -i * 0.16, pop: 1, popV: 0, spinBase: -0.5 + i * 0.4, flash: 0, catchT: 0,
-      };
-      placeRising(o);
-      return o;
-    });
-    render();
-    loop.wake();
-    return orn.map((o) => o.kind);
-  }
-
-  function placeRising(o) {
-    const u = clamp(o.t, 0, 1);
-    const e = easeOutCubic(u);
-    const up = Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5);
-    // rise out of the box, then arc forward into the row
-    o.root.position.set(
-      o.from.x + (o.to.x - o.from.x) * e,
-      o.from.y + (o.to.y - o.from.y) * e + Math.sin(u * Math.PI) * 0.3,
-      o.from.z + (o.to.z - o.from.z) * e,
-    );
-    o.root.visible = o.t > 0 || reduced;
-    o.root.scale.setScalar(Math.max(0.001, (0.35 + 0.65 * up) * o.pop));
-    o.glow.material.uniforms.uA.value = (o.revealed ? 0.34 : 0.24) * easeInOut(clamp((o.t - 0.6) / 0.4, 0, 1)) + o.flash * 0.3;
-  }
-
-  function reveal(i) {
-    const o = orn[i];
-    if (!o || o.revealed) return Promise.resolve();
-    o.revealed = true;
-    const swap = () => {
-      o.obj.userData.meshes.forEach((m, k) => { m.material = o.fullMats[k]; });
-      repaintOrnament(o.obj, pal);
-      if (o.obj.userData.sparkles) o.obj.userData.sparkles.visible = true;
-      if (o.obj.userData.flame) o.obj.userData.flame.visible = true;
-    };
-    if (reduced) { swap(); placeRising(o); render(); return Promise.resolve(); }
-    o.popV = 5.5; o.flash = 1;
-    setTimeout(() => { swap(); loop.wake(); }, 90);
-    const legendary = o.rarity === 'legendary';
-    bursts.emit(o.root, new THREE.Vector3(0, 0, 0.1), legendary ? pal.ornament.sparkle : '#ffffff',
-      { count: legendary ? 26 : 12, speed: legendary ? 0.9 : 0.5, size: legendary ? 0.08 : 0.05 });
-    if (legendary) o.catchT = 1;
-    loop.wake();
-    return new Promise((res) => setTimeout(res, 600));
+  function placePrize() {
+    const { t, root } = prize;
+    const rise = easeOutBack(Math.min(1, t / 0.62), 1.4);
+    root.position.set(0, 0.3 + 0.42 * rise, 0.1);
+    root.scale.setScalar(Math.max(0.001, 0.2 + 0.8 * rise));
+    // spins out of the box, then sways face-on: flat ornaments never turn edge-on
+    root.rotation.y = reduced ? -0.2 : -0.1 + 0.42 * Math.sin(time * 0.9) - Math.pow(1 - Math.min(1, t), 3) * Math.PI * 6;
   }
 
   function step(dt) {
     time += dt;
-    let active = false;
     if (st.pending && time >= st.pending.at) {
       st.vy = st.pending.vy; st.airborne = true;
       st.qv += 2.2 + st.pending.level * 0.5;
@@ -1605,92 +1541,90 @@ export function createGiftStage(canvas, options = {}) {
     for (let s = 0, n = 4; s < n; s++) {
       const d = dt / n;
       if (st.airborne) {
-        st.vy -= 5.4 * d; st.y += st.vy * d;
-        if (st.y <= 0) { st.y = 0; st.airborne = false; st.qv -= Math.abs(st.vy) * 2.0; st.vy = 0; }
+        st.vy -= 7.5 * d; st.y += st.vy * d;
+        if (st.y <= 0) {
+          st.y = 0; st.airborne = false; st.qv -= Math.min(6, Math.abs(st.vy) * 2.0); st.vy = 0;
+          if (!st.landed) {
+            st.landed = true; power.shake = 0.03; lidSt.jigV += 6;
+            bursts.emit(scene, new THREE.Vector3(0, 0.05, 0.1), '#F4F8FC', { count: 24, speed: 1.3, size: 0.07, up: 0.3 });
+            opts.onLand?.();
+          }
+        }
       }
       st.qv += (-260 * st.q - 13 * st.qv) * d; st.q += st.qv * d;
       st.yawV += (-40 * st.yaw - 5 * st.yawV) * d; st.yaw += st.yawV * d;
       st.tiltV += (-120 * st.tilt - 9 * st.tiltV) * d; st.tilt += st.tiltV * d;
       lidSt.jigV += (-300 * lidSt.jig - 10 * lidSt.jigV) * d; lidSt.jig += lidSt.jigV * d;
     }
+    power.now += (power.to - power.now) * (1 - Math.exp(-dt * 7));
+    power.shake *= Math.exp(-dt * (prize ? 5 : 2.2));
+    placeCamera();
+
     const q = clamp(st.q, -0.35, 0.35);
-    // once ornaments are out, the box steps back so the row reads cleanly
-    const backT = orn.length ? 1 : 0;
-    st.back = reduced ? backT : (st.back ?? 0) + (backT - (st.back ?? 0)) * (1 - Math.exp(-dt * 3));
-    if (Math.abs(backT - st.back) > 1e-3) active = true;
-    // the emptied box shrinks away so nothing sits behind the reveal row
-    const bs = Math.max(0.001, 1 - st.back);
-    box.visible = bs > 0.01;
-    box.position.set(0, st.y - 0.1 * st.back, -0.12 - 0.3 * st.back);
-    box.scale.set((1 - q * 0.55) * bs, (1 + q) * bs, (1 - q * 0.55) * bs);
+    // the emptied box shrinks away so nothing sits behind the ornament
+    const left = prize ? Math.max(0, 1 - Math.max(0, prize.t - 0.12) * 5) : 1;
+    box.visible = left > 0.01;
+    box.position.y = st.y;
+    box.scale.set((1 - q * 0.55) * left, Math.max(0.001, (1 + q) * left), (1 - q * 0.55) * left);
     box.rotation.set(0, -0.38 + st.yaw * 0.12, st.tilt * 0.06);
-    if (st.pending || st.airborne || Math.abs(st.q) + Math.abs(st.qv) + Math.abs(st.yaw) + Math.abs(st.yawV) + Math.abs(st.tilt) + Math.abs(st.tiltV) > 1e-3) active = true;
-    // lid: jiggles on nudges; on open it lifts, drifts up and away, and fades
-    if (lidSt.open && !lidSt.gone) {
+
+    const gap = prize ? 0.02 : power.now * 0.13 + Math.max(0, lidSt.jig) * 0.03;
+    seam.visible = gap > 0.012;
+    seam.scale.y = gap + 0.01;
+    if (lidSt.t < 0) {
+      lid.position.y = LID_Y + gap;
+      lid.rotation.z = lidSt.jig * 0.05 + Math.sin(time * 60) * power.shake * 1.5;
+    } else {
       lidSt.t += dt;
       const u = lidSt.t;
-      lid.position.set(u * 0.3, LID_Y + u * 0.8 + u * u * 0.25, -u * 0.25);
-      lid.rotation.set(-u * 0.45, u * 0.8, u * 0.5);
-      lid.scale.setScalar(Math.max(0.001, clamp(1 - (u - 0.7) / 0.6, 0, 1)));
-      if (u > 1.3) { lidSt.gone = true; lid.visible = false; }
-      active = true;
-    } else if (!lidSt.open) {
-      lid.position.y = LID_Y + Math.max(0, lidSt.jig) * 0.03;
-      lid.rotation.z = lidSt.jig * 0.05;
-      if (Math.abs(lidSt.jig) + Math.abs(lidSt.jigV) > 1e-3) active = true;
+      lid.position.set(u * 0.9, LID_Y + u * 3.4 - u * u * 1.2, -u * 0.6);
+      lid.rotation.set(-u * 1.6, u * 1.4, -u * 2.2);
     }
+
+    // two drawn frames of rays that trade places, like a sprite
+    const reach = prize ? 0.75 + 0.25 * Math.min(1, prize.t) : Math.max(0, power.now - 0.4) * 1.25;
+    rays.visible = reach > 0.02;
+    rays.scale.setScalar(Math.max(0.001, reach));
+    rays.rotation.z = Math.floor(time * 4) % 2 ? Math.PI / 14 : 0;
+
     let catchLight = 0;
-    for (const o of orn) {
-      if (o.t < 1) { o.t = Math.min(1, o.t + dt / 1.1); active = true; }
-      o.popV += (-170 * (o.pop - 1) - 10 * o.popV) * dt; o.pop += o.popV * dt;
-      o.flash = Math.max(0, o.flash - dt * 2.2);
-      if (Math.abs(o.pop - 1) + Math.abs(o.popV) + o.flash > 1e-3) active = true;
-      placeRising(o);
-      // sway around face-on (never edge-on: flat ornaments like the pizza keep their face)
-      if (!reduced) { o.root.rotation.y = -0.15 + 0.55 * Math.sin(time * 0.6 + o.spinBase * 3); active = true; }
-      else o.root.rotation.y = -0.35;
-      if (animateOrnament(o.obj, time, reduced)) active = true;
-      if (o.catchT > 0) { o.catchT = Math.max(0, o.catchT - dt * 0.8); catchLight = Math.max(catchLight, Math.sin(o.catchT * Math.PI)); active = true; }
+    if (prize) {
+      prize.t += dt / 1.15;
+      if (!prize.cheered && prize.t > 0.62) {
+        prize.cheered = true;
+        bursts.emit(prize.root, new THREE.Vector3(0, 0, 0.1), prize.legendary ? CHARGE.legendary : '#F4F8FC', { count: prize.legendary ? 34 : 16, speed: 1.5, size: 0.07 });
+      }
+      placePrize();
+      animateOrnament(prize.obj, time, reduced);
+      if (prize.legendary) catchLight = Math.max(0, Math.sin(clamp(prize.t - 0.6, 0, 1) * Math.PI));
     }
     // legendary catch-light: the key swells briefly across the facets
     rig.key.intensity = pal.light.keyIntensity * (1 + 0.8 * catchLight);
-    if (bursts.update(dt)) active = true;
+    bursts.update(dt);
     render();
-    return active;
+    return !reduced;
   }
 
   function render() { renderer.render(scene, camera); }
 
   rig.setPalette(pal); applyMaterialPalette(mats, pal);
-  paintAll();
+  paintWorld(world, pal); paint(parts.base, pal); paint(parts.lid, pal);
+  rays.visible = seam.visible = false;
+  lid.position.y = LID_Y;
+  box.position.y = st.y;
+  box.rotation.y = -0.38;
   loop = makeLoop(canvas, step);
   const stopResize = observeSize(canvas, frame);
   frame();
 
   return {
-    nudge, open, showOrnaments, reveal,
-    revealAll() { return Promise.all(orn.map((_, i) => reveal(i))); },
-    // CSS px relative to the canvas, at each ornament's settled pose:
-    // (x, y) = centre, (bottomX, bottomY) = bottom-centre (hang labels from here), top = top edge y
-    getOrnamentScreenPositions() {
-      camera.updateMatrixWorld();
-      return orn.map((o) => {
-        const c = projectTo(o.to, camera, canvas);
-        const b = projectTo(o.to.clone().add(new THREE.Vector3(0, o.minY, 0)), camera, canvas);
-        const t = projectTo(o.to.clone().add(new THREE.Vector3(0, o.maxY, 0)), camera, canvas);
-        return { kind: o.kind, name: ORNAMENT_KINDS[o.kind].name, rarity: o.rarity, revealed: o.revealed, x: c.x, y: c.y, bottomX: b.x, bottomY: b.y, bottom: b.y, top: t.y };
-      });
+    nudge, charge, burst,
+    dispose() {
+      loop.dispose(); stopResize(); bursts.clear();
+      if (prize) disposeObject(prize.obj);
+      scene.traverse((o) => o.geometry?.dispose());
+      Object.values(mats).forEach((m) => m.dispose?.());
+      glow.dispose(); hot.dispose(); rig.dispose(); renderer.dispose();
     },
-    setPalette(p) { pal = resolvePalette(p); rig.setPalette(pal); applyMaterialPalette(mats, pal); paintAll(); render(); },
-    reset() {
-      Object.assign(lidSt, { open: false, t: 0, gone: false, jig: 0, jigV: 0 });
-      lid.visible = true; lid.scale.setScalar(1); lid.position.set(0, LID_Y, 0); lid.rotation.set(0, 0, 0);
-      clearOrnaments();
-      render();
-      loop.wake();
-    },
-    render,
-    toDataURL() { render(); return canvas.toDataURL('image/png'); },
-    dispose() { loop.dispose(); stopResize(); bursts.clear(); clearOrnaments(); scene.traverse((o) => o.geometry?.dispose()); Object.values(mats).forEach((m) => m.dispose?.()); rig.dispose(); renderer.dispose(); },
   };
 }

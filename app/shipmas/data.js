@@ -12,36 +12,49 @@ export const RARITY = {
   topper: { label: 'Topper', shape: 'star', icon: 'topper' },
 };
 
+// `note` is the description shown with an ornament. A new kind also needs adding to
+// shipmas_claim_gifts() in supabase/migrations and to scripts/render-shipmas-share-art.mjs.
 export const KINDS = {
   // Christmas + Michigan classics
-  bauble: { name: 'Tinsel bauble', rarity: 'common' },
-  snowflake: { name: 'Lake-effect snowflake', rarity: 'common' },
-  candycane: { name: 'Candy cane', rarity: 'common' },
-  mitten: { name: 'The Mitten', rarity: 'rare' },
-  pickle: { name: 'The Glass Pickle', rarity: 'legendary' },
-  rocket: { name: 'Ship-It Rocket', rarity: 'legendary' },
+  bauble: { name: 'Tinsel bauble', rarity: 'common', note: 'The one every tree starts with.' },
+  snowflake: { name: 'Lake-effect snowflake', rarity: 'common', note: 'Straight off Lake Michigan, with more on the way.' },
+  candycane: { name: 'Candy cane', rarity: 'common', note: 'Decorative. We know you thought about it.' },
+  mitten: { name: 'The Mitten', rarity: 'rare', note: 'Hold it up and point to where you’re from.' },
+  pickle: { name: 'The Glass Pickle', rarity: 'legendary', note: 'Hidden deep in the branches for luck. You found it.' },
+  rocket: { name: 'Ship-It Rocket', rarity: 'legendary', note: 'It was never going to feel ready. You launched anyway.' },
   // V1
   pizza: { name: 'Ship-It Pizza Slice', rarity: 'common', note: 'Ship-It Sundays: free food, no homework allowed.' },
   mic: { name: 'Demo Day Mic', rarity: 'rare', note: 'For the flagship night at Blau.' },
   lanyard: { name: 'Startup Week Lanyard', rarity: 'rare', note: 'Hiring, every October.' },
-  oneshot: { name: 'The One-Shot', rarity: 'rare', note: 'Dead centre, first try.' },
+  oneshot: { name: 'The One-Shot', rarity: 'rare', note: 'Dead center, first try.' },
   sniped: { name: 'Sniped', rarity: 'rare', note: 'For #snipes.' },
   tee: { name: 'Default Alive Tee', rarity: 'rare', note: 'Existing at default is better than not existing at all.' },
   upside: { name: 'Asymmetric Upside', rarity: 'legendary', note: 'A hockey stick, in both senses.' },
   drone: { name: 'Demo Day Drone', rarity: 'legendary', note: 'For an all-hardware podium.' },
   santav1: { name: 'Santa V1', rarity: 'legendary', note: 'The mark, in its hat.' },
   // UMich
-  gobauble: { name: 'Go Blue Bauble', rarity: 'common' },
+  gobauble: { name: 'Go Blue Bauble', rarity: 'common', note: 'Say it to a stranger in any airport. They’ll say it back.' },
   bluebook: { name: 'Blue Book', rarity: 'common', note: 'Don’t step on the M.' },
-  squirrel: { name: 'Diag Squirrel', rarity: 'rare' },
+  squirrel: { name: 'Diag Squirrel', rarity: 'rare', note: 'Fears nothing. Wants your lunch.' },
   cube: { name: 'The Cube', rarity: 'rare', note: 'It spins.' },
-  belltower: { name: 'Burton Bell Tower', rarity: 'rare' },
-  jug: { name: 'Little Brown Jug', rarity: 'legendary' },
-  helmet: { name: 'Winged Helmet', rarity: 'legendary' },
-  wolverine: { name: 'The Wolverine', rarity: 'legendary' },
+  belltower: { name: 'Burton Bell Tower', rarity: 'rare', note: 'Fifty-three bells, and you’re still late to class.' },
+  jug: { name: 'Little Brown Jug', rarity: 'legendary', note: 'Cost 30 cents in 1903. Minnesota still wants it back.' },
+  helmet: { name: 'Winged Helmet', rarity: 'legendary', note: 'Painted in 1938 so passers could spot their receivers.' },
+  wolverine: { name: 'The Wolverine', rarity: 'legendary', note: 'Hardly ever seen in Michigan. Everywhere in Ann Arbor.' },
   // topper, earned by shipping all five runs
-  northstar: { name: 'The North Star', rarity: 'topper' },
+  northstar: { name: 'The North Star', rarity: 'topper', note: 'For shipping all five.' },
 };
+
+// Where each run's ornament hangs: front-facing hooks at the tree's starting angle. x and y
+// place it on the static 440 × 249 village shown without WebGL. A bauble takes the branch's
+// tint. `ornament` is what hangs there until the gifts migration has run.
+export const BRANCHES = [
+  { hook: 7, ornament: 'bauble', tint: '#D42E2A', x: 256, y: 174 },
+  { hook: 3, ornament: 'mitten', tint: '#FFF8EE', x: 239, y: 154 },
+  { hook: 14, ornament: 'gobauble', tint: '#2F8A4E', x: 270, y: 197 },
+  { hook: 13, ornament: 'candycane', tint: '#D42E2A', x: 239, y: 200 },
+  { hook: 0, ornament: 'bauble', tint: '#E8B84A', x: 249, y: 132 },
+];
 
 export const BAUBLE_TINTS = ['#D42E2A', '#FFF8EE', '#2F8A4E', '#E8B84A'];
 

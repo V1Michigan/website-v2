@@ -4,7 +4,9 @@
 let ctx = null;
 let master = null;
 let noiseBuf = null;
-const muted = true;
+let muted = true; // follows the site's sound button
+
+export function setMuted(on) { muted = on; }
 
 function ac() {
   if (muted) return null;
@@ -78,6 +80,16 @@ export const sfx = {
   thud(level = 1) {
     voice(NOTE(45 + level * 3), { dur: 0.14, type: 'triangle', vol: 0.45, slideTo: NOTE(33) });
     noise({ dur: 0.04, vol: 0.05 + level * 0.03, rate: 2 }); // sleigh-bell rattle grows with each tap
+  },
+  land() {
+    noise({ dur: 0.09, vol: 0.2, rate: 0.7 });
+    voice(NOTE(43), { dur: 0.22, type: 'triangle', vol: 0.5, slideTo: NOTE(28) });
+  },
+  // each step of the build-up starts higher and rattles harder than the last
+  charge(step = 0) {
+    const root = 55 + step * 5;
+    arp([0, 4, 7, 12, 16, 19, 24, 28].map((n) => root + n), 0.08, { vol: 0.09 + step * 0.02 });
+    for (let i = 0; i < 8; i++) noise({ at: i * 0.08, dur: 0.04, vol: 0.03 + step * 0.02 + i * 0.005, rate: 1.6 + step * 0.4 });
   },
   open() {
     noise({ dur: 0.18, vol: 0.12, rate: 1.6 });
